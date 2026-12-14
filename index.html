@@ -867,6 +867,50 @@
       border-color: var(--empty-border);
     }
 
+    /* Animações visuais de memória durante execução linha a linha */
+    @keyframes slotPulseInsert {
+      0% { transform: scale(0.96); }
+      60% { transform: scale(1.03); }
+      100% { transform: translateY(-2px) scale(1); }
+    }
+
+    @keyframes slotShiftMove {
+      0% { transform: translateX(0); }
+      45% { transform: translateY(-4px); }
+      100% { transform: translateY(-2px); }
+    }
+
+    @keyframes slotAlertShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-4px); }
+      75% { transform: translateX(4px); }
+    }
+
+    .slot.inserted {
+      animation: slotPulseInsert 0.35s ease-out;
+    }
+
+    .slot.moving {
+      animation: slotShiftMove 0.35s ease-out;
+    }
+
+    .slot.removed {
+      animation: slotAlertShake 0.32s ease-out;
+    }
+
+    .shift-badge {
+      display: inline-block;
+      margin-top: 0.25rem;
+      padding: 0.16rem 0.45rem;
+      border-radius: 6px;
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 800;
+      background-color: var(--accent);
+      color: var(--accent-text);
+      text-align: center;
+    }
+
     .slot-head {
       display: flex;
       justify-content: space-between;
@@ -1018,7 +1062,20 @@
 
     .step-controls {
       display: flex;
-      gap: 0.55rem;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .speed-select {
+      padding: 0.52rem 0.65rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
+      background-color: var(--surface-alt);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      cursor: pointer;
     }
 
     .control-btn {
@@ -1385,17 +1442,23 @@
           </div>
         </div>
 
-        <!-- MENSAGEM DE STATUS -->
-        <div class="operation-message" id="operationMessage">
-          A lista contém três pedidos válidos: #101, #102 e #103.
-        </div>
+        <!-- MENSAGEM DE STATUS DA OPERAÇÃO -->
+        <div class="operation-message" id="operationMessage">Selecione um passo para acompanhar a execução.</div>
 
-        <!-- CONTROLES DE PASSO -->
+        <!-- CONTROLES DE PASSO E ANIMAÇÃO LINHA A LINHA -->
         <div class="controls">
-          <button class="control-btn secondary" id="resetBtn" type="button">↺ Reiniciar</button>
           <div class="step-controls">
-            <button class="control-btn secondary" id="backBtn" type="button" disabled>← Voltar</button>
-            <button class="control-btn primary" id="nextBtn" type="button">Avançar passo →</button>
+            <button class="control-btn secondary" id="resetBtn" type="button">↺ Reiniciar</button>
+            <button class="control-btn primary" id="playBtn" type="button">▶ Animar Linha a Linha</button>
+            <select class="speed-select" id="speedSelect" aria-label="Velocidade da animação">
+              <option value="1600">0.7x (Didático)</option>
+              <option value="1100" selected>1.0x (Normal)</option>
+              <option value="650">1.6x (Rápido)</option>
+            </select>
+          </div>
+          <div class="step-controls">
+            <button class="control-btn secondary" id="backBtn" type="button" disabled>← Linha Anterior</button>
+            <button class="control-btn secondary" id="nextBtn" type="button">Próxima Linha →</button>
           </div>
         </div>
 
@@ -1700,10 +1763,10 @@
         eyebrow: "SEÇÃO 01 · CONTRATO E ESTRUTURA (LISTAPEDIDO.H)",
         sectionTag: "Seção 01 · ListaPedido.h",
         title: "Contrato do TAD e Registro Pedido — ListaPedido.h",
-        description: "Define a constante MAX = 4, os 5 campos heterogêneos da struct Pedido, a struct lista e os protótipos das operações.",
+        description: "Percorre linha a linha a constante MAX = 4, os 5 campos heterogêneos da struct Pedido e a struct lista.",
         complexity: "sizeof(Pedido) = 76 B · sizeof(Lista) = 308 B",
         fileTag: "ListaPedido.h",
-        functionName: "ListaPedido.h (linhas 1–41)",
+        functionName: "ListaPedido.h (linhas 1–30)",
         statusLabel: "Contrato do TAD",
         code: CODE.header,
         concepts: [
@@ -1713,33 +1776,83 @@
         steps: [
           {
             line: 4,
-            stepTitle: "Guarda de inclusão e #define MAX 4",
-            stepExplanation: "#ifndef / #define / #endif impede redefinição das structs. #define MAX 4 fixa a capacidade estática em 4 pedidos.",
+            stepTitle: "Linha 4: #define MAX 4",
+            stepExplanation: "Fixa a capacidade máxima estática da lista em 4 pedidos (índices físicos 0, 1, 2 e 3).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
             details: { i: "0..3", src: "#define MAX 4", dst: "dados[4]", move: "Capacidade fixa" },
-            message: "O vetor físico sempre possui 4 slots alocados na memória (índices 0 a 3)."
+            message: "O vetor físico sempre possui 4 slots alocados na memória."
           },
           {
-            line: 6,
-            stepTitle: "Registro heterogêneo struct Pedido (5 campos)",
-            stepExplanation: "Agrupa numero_pedido (chave primária), cliente[60], valor_total, status_envio ('P', 'E', 'C') e qtd_itens.",
+            line: 7,
+            stepTitle: "Linha 7: int numero_pedido (Chave Primária)",
+            stepExplanation: "Identificador numérico único (> 0) usado para buscar e impedir pedidos duplicados.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["inserted", "stored", "stored", "empty"],
-            details: { i: "0", src: "Pedido (76 B)", dst: "dados[0]", move: "5 atributos/slot" },
-            message: "Cada slot do vetor armazena todos os 5 campos heterogêneos de um Pedido."
+            details: { i: "0", src: "int (4 B)", dst: "#101", move: "Chave primária" },
+            message: "Campo 1 da struct Pedido: numero_pedido."
           },
           {
-            line: 14,
-            stepTitle: "Estrutura Lista (qtd + vetor contíguo)",
-            stepExplanation: "int qtd controla quantos pedidos estão ativos (0..qtd-1) e aponta para a primeira posição livre.",
+            line: 8,
+            stepTitle: "Linha 8: char cliente[60]",
+            stepExplanation: "Vetor de caracteres que armazena o nome completo do cliente com suporte a acentos.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["inserted", "stored", "stored", "empty"],
+            details: { i: "0", src: "char[60]", dst: "Ana Souza", move: "Nome do cliente" },
+            message: "Campo 2 da struct Pedido: cliente[60]."
+          },
+          {
+            line: 9,
+            stepTitle: "Linha 9: float valor_total",
+            stepExplanation: "Armazena o valor monetário total do pedido em reais (R$).",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["inserted", "stored", "stored", "empty"],
+            details: { i: "0", src: "float (4 B)", dst: "R$ 150,90", move: "Valor total" },
+            message: "Campo 3 da struct Pedido: valor_total."
+          },
+          {
+            line: 10,
+            stepTitle: "Linha 10: char status_envio ('P', 'E' ou 'C')",
+            stepExplanation: "Controla a situação logística do pedido: Pendente, Enviado ou Cancelado.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["inserted", "stored", "stored", "empty"],
+            details: { i: "0", src: "char (1 B)", dst: "'E' Enviado", move: "Status logístico" },
+            message: "Campo 4 da struct Pedido: status_envio."
+          },
+          {
+            line: 11,
+            stepTitle: "Linha 11: int qtd_itens",
+            stepExplanation: "Guarda a quantidade de itens inclusos naquele pedido.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["inserted", "stored", "stored", "empty"],
+            details: { i: "0", src: "int (4 B)", dst: "3 itens", move: "Qtd de produtos" },
+            message: "Campo 5 da struct Pedido: qtd_itens."
+          },
+          {
+            line: 15,
+            stepTitle: "Linha 15: int qtd dentro da struct lista",
+            stepExplanation: "Controla quantos pedidos estão ativos (0..qtd-1) e aponta para a próxima vaga livre.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
-            details: { i: "—", src: "li->qtd = 3", dst: "dados[3]", move: "1 vaga livre" },
-            message: "Com qtd = 3, os índices 0, 1 e 2 são válidos e o índice 3 está livre."
+            details: { i: "—", src: "li->qtd = 3", dst: "dados[3]", move: "Fronteira lógica" },
+            message: "Com qtd = 3, índices 0..2 estão ocupados e índice 3 está livre."
+          },
+          {
+            line: 16,
+            stepTitle: "Linha 16: Pedido dados[MAX]",
+            stepExplanation: "Vetor contíguo na memória onde cada posição guarda uma struct Pedido completa.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "0..3", src: "Pedido[4]", dst: "308 bytes", move: "Vetor contíguo" },
+            message: "Estrutura completa definida em ListaPedido.h."
           }
         ]
       },
@@ -1748,7 +1861,7 @@
         eyebrow: "SEÇÃO 02 · OPERAÇÕES FUNDAMENTAIS (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Alocação Dinâmica no Heap — cria_lista()",
-        description: "Reserva espaço no Heap com malloc(sizeof(Lista)), verifica se li != NULL e inicializa li->qtd = 0.",
+        description: "Executa linha a linha o malloc, a verificação de ponteiro nulo e a inicialização de li->qtd = 0.",
         complexity: "Complexidade: O(1)",
         fileTag: "ListaPedido.c",
         functionName: "Lista *cria_lista()",
@@ -1760,24 +1873,54 @@
         ],
         steps: [
           {
-            line: 3,
-            stepTitle: "malloc(sizeof(Lista)) reserva 308 bytes no Heap",
-            stepExplanation: "Aloca espaço contínuo para o inteiro qtd e para o vetor Pedido dados[4].",
+            line: 1,
+            stepTitle: "Linha 1: Entrada na função cria_lista()",
+            stepExplanation: "A função é chamada pelo main.c para criar uma nova lista vazia.",
             qtd: 0,
             vector: [null, null, null, null],
             states: ["empty", "empty", "empty", "empty"],
-            details: { i: "—", src: "malloc(308)", dst: "Lista *li", move: "Alocado no Heap" },
-            message: "Bloco reservado. Próximo passo: verificar li != NULL e zerar qtd."
+            details: { i: "—", src: "main()", dst: "cria_lista()", move: "Iniciando" },
+            message: "Chamando cria_lista()..."
+          },
+          {
+            line: 3,
+            stepTitle: "Linha 3: malloc(sizeof(Lista)) reserva 308 bytes no Heap",
+            stepExplanation: "Solicita ao sistema operacional espaço contínuo para qtd e dados[4].",
+            qtd: 0,
+            vector: [null, null, null, null],
+            states: ["moving", "moving", "moving", "moving"],
+            details: { i: "—", src: "malloc(308)", dst: "Lista *li", move: "Alocando Heap" },
+            message: "Bloco de 308 bytes reservado na memória Heap."
+          },
+          {
+            line: 4,
+            stepTitle: "Linha 4: if (li != NULL) → Verdadeiro",
+            stepExplanation: "Confirma que houve memória disponível e o ponteiro li é válido.",
+            qtd: 0,
+            vector: [null, null, null, null],
+            states: ["empty", "empty", "empty", "empty"],
+            details: { i: "—", src: "li != NULL", dst: "Verdadeiro", move: "Ponteiro válido" },
+            message: "Alocação confirmada (li != NULL)."
           },
           {
             line: 6,
-            stepTitle: "Inicializa li->qtd = 0 e retorna o ponteiro li",
-            stepExplanation: "Define qtd = 0: todos os 4 slots passam a ser considerados livres (lixo residual de RAM é ignorado).",
+            stepTitle: "Linha 6: li->qtd = 0;",
+            stepExplanation: "Zera o contador de elementos: todos os 4 slots passam a ser tratados como livres.",
+            qtd: 0,
+            vector: [null, null, null, null],
+            states: ["inserted", "empty", "empty", "empty"],
+            details: { i: "—", src: "0", dst: "li->qtd", move: "qtd = 0" },
+            message: "Contador zerado: li->qtd = 0."
+          },
+          {
+            line: 8,
+            stepTitle: "Linha 8: return li;",
+            stepExplanation: "Devolve o endereço da lista alocada para a variável li no main.c.",
             qtd: 0,
             vector: [null, null, null, null],
             states: ["empty", "empty", "empty", "empty"],
-            details: { i: "—", src: "0", dst: "li->qtd", move: "qtd = 0" },
-            message: "Lista criada com sucesso! qtd = 0 e 4 posições livres."
+            details: { i: "—", src: "li", dst: "main()", move: "Lista pronta!" },
+            message: "Lista criada com sucesso! qtd = 0 e 4 vagas livres."
           }
         ]
       },
@@ -1786,7 +1929,7 @@
         eyebrow: "SEÇÃO 02 · OPERAÇÕES FUNDAMENTAIS (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Consultas de Estado em Tempo Constante — tamanho_lista(), lista_vazia() e lista_cheia()",
-        description: "Retornam 1, 0 ou -1 (caso li == NULL) diretamente a partir do campo li->qtd em O(1).",
+        description: "Acompanha linha a linha a verificação de ponteiro nulo e o retorno direto de li->qtd em O(1).",
         complexity: "Complexidade: O(1)",
         fileTag: "ListaPedido.c",
         functionName: "tamanho_lista / lista_vazia / lista_cheia",
@@ -1798,34 +1941,64 @@
         ],
         steps: [
           {
+            line: 2,
+            stepTitle: "Linha 2: if (li == NULL) return -1; (Falso)",
+            stepExplanation: "Verifica segurança do ponteiro antes de acessar li->qtd.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "li != NULL", dst: "Prossegue", move: "Ponteiro válido" },
+            message: "Ponteiro li válido."
+          },
+          {
             line: 3,
-            stepTitle: "tamanho_lista(li) → retorna li->qtd (3)",
-            stepExplanation: "Não precisa percorrer o vetor: o contador qtd já guarda o total de pedidos ativos em O(1).",
+            stepTitle: "Linha 3: return li->qtd; → Devolve 3 em O(1)",
+            stepExplanation: "Lê diretamente o campo qtd sem precisar percorrer o vetor.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["inserted", "inserted", "inserted", "empty"],
             details: { i: "0..2", src: "li->qtd", dst: "Retorno: 3", move: "Tamanho = 3" },
-            message: "tamanho_lista(li) devolve 3 em tempo constante O(1)."
+            message: "tamanho_lista(li) retornou 3."
+          },
+          {
+            line: 7,
+            stepTitle: "Linha 7: lista_vazia() verifica if (li == NULL)",
+            stepExplanation: "Ponteiro válido; avança para comparar qtd com 0.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "li != NULL", dst: "Prossegue", move: "Verificando vazia" },
+            message: "Verificando se lista está vazia..."
           },
           {
             line: 8,
-            stepTitle: "lista_vazia(li) → (li->qtd == 0) retorna 0 (Falso)",
-            stepExplanation: "Como qtd é 3 (diferente de 0), a função retorna 0 indicando que existem pedidos cadastrados.",
+            stepTitle: "Linha 8: return (li->qtd == 0); → Retorna 0 (Falso)",
+            stepExplanation: "Como 3 == 0 é falso, retorna 0 (a lista possui pedidos).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
             details: { i: "—", src: "3 == 0", dst: "Retorno: 0", move: "Não está vazia" },
-            message: "lista_vazia(li) retornou 0 (lista contém pedidos)."
+            message: "lista_vazia(li) retornou 0."
+          },
+          {
+            line: 12,
+            stepTitle: "Linha 12: lista_cheia() verifica if (li == NULL)",
+            stepExplanation: "Simulando agora com 4 pedidos cadastrados (qtd == 4).",
+            qtd: 4,
+            vector: [PED_101, PED_102, PED_103, PED_104],
+            states: ["stored", "stored", "stored", "stored"],
+            details: { i: "0..3", src: "li != NULL", dst: "Prossegue", move: "Verificando cheia" },
+            message: "Verificando capacidade máxima (MAX = 4)..."
           },
           {
             line: 13,
-            stepTitle: "lista_cheia(li) → (li->qtd == MAX) retorna 1 quando qtd == 4",
-            stepExplanation: "Quando os 4 slots estão ocupados (qtd == 4), retorna 1 (Verdadeiro) e bloqueia novas inserções.",
+            stepTitle: "Linha 13: return (li->qtd == MAX); → Retorna 1 (Verdadeiro)",
+            stepExplanation: "Como qtd (4) == MAX (4), retorna 1 indicando lista cheia.",
             qtd: 4,
             vector: [PED_101, PED_102, PED_103, PED_104],
             states: ["removed", "removed", "removed", "removed"],
             details: { i: "0..3", src: "4 == 4", dst: "Retorno: 1", move: "Lista cheia!" },
-            message: "lista_cheia(li) retornou 1 (4 / 4 slots ocupados)."
+            message: "lista_cheia(li) retornou 1 (4 / 4 ocupados)."
           }
         ]
       },
@@ -1834,7 +2007,7 @@
         eyebrow: "SEÇÃO 02 · OPERAÇÕES FUNDAMENTAIS (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Liberação de Memória — libera_lista()",
-        description: "Devolve o bloco único alocado no Heap ao sistema operacional com free(li) e anula o ponteiro no main.c.",
+        description: "Executa linha a linha a verificação de ponteiro, o free(li) no Heap e o li = NULL no main.c.",
         complexity: "Complexidade: O(1)",
         fileTag: "ListaPedido.c + main.c",
         functionName: "void libera_lista(Lista *li)",
@@ -1846,24 +2019,44 @@
         ],
         steps: [
           {
+            line: 4,
+            stepTitle: "Linha 4: if (li != NULL) → Verdadeiro",
+            stepExplanation: "Garante que não chamaremos free() em um ponteiro já nulo.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "li != NULL", dst: "Verdadeiro", move: "Seguro liberar" },
+            message: "Ponteiro li válido para liberação."
+          },
+          {
             line: 6,
-            stepTitle: "free(li) devolve os 308 bytes ao Heap",
-            stepExplanation: "Verifica if (li != NULL) e libera toda a estrutura de uma só vez.",
+            stepTitle: "Linha 6: free(li);",
+            stepExplanation: "Devolve os 308 bytes da struct Lista de uma só vez ao sistema operacional.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["removed", "removed", "removed", "empty"],
-            details: { i: "—", src: "Lista *li", dst: "free(li)", move: "Bloco liberado" },
-            message: "Memória da lista devolvida ao sistema operacional."
+            details: { i: "—", src: "Lista *li", dst: "free(li)", move: "Heap liberado" },
+            message: "Memória liberada no Heap."
+          },
+          {
+            line: 11,
+            stepTitle: "Linha 11 (main.c): retorna da chamada libera_lista(li)",
+            stepExplanation: "O bloco no Heap já foi liberado, mas a variável local li no main ainda guarda o endereço antigo.",
+            qtd: 0,
+            vector: [null, null, null, null],
+            states: ["empty", "empty", "empty", "empty"],
+            details: { i: "—", src: "main()", dst: "Próxima linha", move: "Atenção ao ponteiro" },
+            message: "Retornou ao main.c após free(li)."
           },
           {
             line: 12,
-            stepTitle: "main.c atribui li = NULL",
-            stepExplanation: "Garante que nenhum código posterior tente acessar o endereço antigo já liberado.",
+            stepTitle: "Linha 12 (main.c): li = NULL;",
+            stepExplanation: "Zera o ponteiro no main.c para evitar qualquer acesso acidental a memória liberada.",
             qtd: 0,
             vector: [null, null, null, null],
             states: ["empty", "empty", "empty", "empty"],
             details: { i: "—", src: "li", dst: "NULL", move: "Ponteiro seguro" },
-            message: "Memoria liberada com sucesso! Programa encerrado com return 0."
+            message: "Memoria liberada com sucesso!"
           }
         ]
       },
@@ -1872,7 +2065,7 @@
         eyebrow: "SEÇÃO 02 · INSERÇÃO E REMOÇÃO (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Inserir no Final — insere_lista(li, qtd, ped)",
-        description: "Valida lista cheia e chave única via busca_por_pedido, grava direto em dados[qtd] sem deslocar (shift = 0) e faz qtd++.",
+        description: "Executa linha por linha cada validação, a verificação do laço for (0 shifts), a gravação em dados[3] e o qtd++.",
         complexity: "Deslocamento: O(1) · Busca de chave única: O(n)",
         fileTag: "main.c + ListaPedido.c",
         functionName: "insere_lista(li, qtd, ped)",
@@ -1885,43 +2078,103 @@
         ],
         steps: [
           {
-            line: 3,
-            stepTitle: "opcao_inserir define pos = tamanho_lista(li) (3)",
-            stepExplanation: "Na opção [1] Inserir no final, main.c escolhe exatamente o índice apontado por qtd.",
+            line: 2,
+            stepTitle: "Linha 2: if (tipo == 1) → Usuário escolheu Inserir no Final",
+            stepExplanation: "O menu entra no ramo de inserção ao final da lista.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
-            details: { i: "—", src: "tipo == 1", dst: "pos = 3 (qtd)", move: "Índice definido" },
-            message: "Lista com 3 pedidos: o final corresponde ao índice 3."
+            details: { i: "—", src: "tipo == 1", dst: "Ramo Final", move: "Selecionado" },
+            message: "Opção [1] Inserir no final selecionada."
+          },
+          {
+            line: 3,
+            stepTitle: "Linha 3: posicao = tamanho_lista(li); → pos = 3",
+            stepExplanation: "Define a posição de destino exatamente no índice apontado por qtd (3).",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "qtd = 3", dst: "pos = 3", move: "Índice definido" },
+            message: "Destino calculado: índice 3."
+          },
+          {
+            line: 7,
+            stepTitle: "Linha 7: Entra em insere_lista(li, 3, ped)",
+            stepExplanation: "Recebe o ponteiro li, o índice pos = 3 e a cópia da struct Pedido #104.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "ped (#104)", dst: "pos = 3", move: "Iniciando TAD" },
+            message: "Executando insere_lista()..."
+          },
+          {
+            line: 8,
+            stepTitle: "Linha 8: if (li == NULL || lista_cheia(li)) → Falso",
+            stepExplanation: "li é válido e qtd (3) < MAX (4), então há vaga livre.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "3 < 4", dst: "Não cheia", move: "Validação 1 OK" },
+            message: "Lista não está cheia (3 / 4)."
+          },
+          {
+            line: 9,
+            stepTitle: "Linha 9: if (pos < 0 || pos > li->qtd) → Falso",
+            stepExplanation: "pos = 3 está dentro do intervalo permitido [0 .. 3].",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "0 <= 3 <= 3", dst: "Posição válida", move: "Validação 2 OK" },
+            message: "Índice pos = 3 validado."
           },
           {
             line: 10,
-            stepTitle: "Valida lista cheia e chave única via busca_por_pedido()",
-            stepExplanation: "3 < 4 (cabe) e busca_por_pedido(li, 104) retorna -1 (número inédito).",
+            stepTitle: "Linha 10: if (busca_por_pedido(li, 104) != -1) → Falso",
+            stepExplanation: "busca_por_pedido() percorre 0..2, não acha #104 e retorna -1 (chave única).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
-            states: ["stored", "stored", "stored", "empty"],
+            states: ["moving", "moving", "moving", "empty"],
             details: { i: "0..2", src: "ped = #104", dst: "busca == -1", move: "Chave única OK" },
-            message: "Pedido #104 validado com sucesso."
+            message: "Pedido #104 não existe na lista; inserção autorizada."
           },
           {
             line: 11,
-            stepTitle: "Laço for não executa (2 >= 3 é falso)",
-            stepExplanation: "Nenhum pedido precisa ser deslocado para a direita (shift = 0).",
+            stepTitle: "Linha 11: for (int i = 2; i >= 3; i--) → Falso logo de início",
+            stepExplanation: "Como i = 2 não é >= 3, o corpo do laço é pulado (zero deslocamentos).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
             details: { i: "2 (< 3)", src: "Nenhum", dst: "dados[3]", move: "Shift = 0" },
-            message: "Zero movimentações na inserção no final."
+            message: "Nenhum elemento deslocado."
           },
           {
             line: 14,
-            stepTitle: "Grava dados[3] = ped e incrementa li->qtd++",
-            stepExplanation: "Copia a struct Pedido inteira para dados[3], atualiza qtd para 4 e retorna 1.",
+            stepTitle: "Linha 14: li->dados[3] = ped;",
+            stepExplanation: "Grava os 5 campos do pedido #104 diretamente na posição 3.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, PED_104],
+            states: ["stored", "stored", "stored", "inserted"],
+            details: { i: "—", src: "ped (#104)", dst: "dados[3]", move: "Gravado!" },
+            message: "Struct #104 copiada para dados[3]."
+          },
+          {
+            line: 15,
+            stepTitle: "Linha 15: li->qtd++; (3 → 4)",
+            stepExplanation: "Atualiza o contador da lista para 4 (agora a lista atingiu a capacidade máxima).",
             qtd: 4,
             vector: [PED_101, PED_102, PED_103, PED_104],
             states: ["stored", "stored", "stored", "inserted"],
-            details: { i: "—", src: "ped (#104)", dst: "dados[3]", move: "qtd: 3 → 4" },
+            details: { i: "—", src: "qtd = 3", dst: "qtd = 4", move: "qtd incrementado" },
+            message: "li->qtd atualizado para 4."
+          },
+          {
+            line: 16,
+            stepTitle: "Linha 16: return 1; (Sucesso)",
+            stepExplanation: "Encerra insere_lista() informando ao main.c que a inserção foi concluída.",
+            qtd: 4,
+            vector: [PED_101, PED_102, PED_103, PED_104],
+            states: ["stored", "stored", "stored", "stored"],
+            details: { i: "—", src: "insere_lista", dst: "Retorno: 1", move: "Concluído!" },
             message: "Pedido #104 inserido com sucesso na posição 4 (índice 3)!"
           }
         ]
@@ -1931,7 +2184,7 @@
         eyebrow: "SEÇÃO 02 · INSERÇÃO E REMOÇÃO (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Inserir por Posição Específica — insere_lista(li, pos, ped)",
-        description: "Converte posição (1..qtd+1) para índice base 0, desloca os elementos à direita de trás para frente e grava dados[pos] = ped.",
+        description: "Executa linha a linha a conversão de posição, a condição do laço for, cada atribuição de shift à direita e a gravação.",
         complexity: "Complexidade: O(n) — shift à direita",
         fileTag: "main.c + ListaPedido.c",
         functionName: "insere_lista(li, pos, ped)",
@@ -1951,53 +2204,136 @@
               insertBanner: { text: "#104 · Daniel Alves · R$ 220,00 · C · 4 itens", pos: "Usuário digitou Posição 1 → pos = 0" },
               steps: [
                 {
-                  line: 3,
-                  stepTitle: "Converte Posição 1 (usuário) para pos = 0 (C)",
-                  stepExplanation: "posicao = 1 passa na validação (1..4) e sofre posicao--, virando pos = 0.",
+                  line: 2,
+                  stepTitle: "Linha 2: if (posicao < 1 || posicao > 4) → Falso",
+                  stepExplanation: "Posição 1 digitada pelo usuário é válida para uma lista com 3 elementos.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["stored", "stored", "stored", "empty"],
-                  details: { i: "—", src: "Posição 1", dst: "pos = 0", move: "3 shifts previstos" },
-                  message: "Inserindo no início (índice 0): todos os 3 pedidos serão deslocados."
+                  details: { i: "—", src: "Posição 1", dst: "Intervalo 1..4", move: "Entrada válida" },
+                  message: "Posição 1 aceita."
+                },
+                {
+                  line: 3,
+                  stepTitle: "Linha 3: posicao--; → pos = 0",
+                  stepExplanation: "Converte a posição humana (base 1) para índice de vetor em C (base 0).",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "stored", "empty"],
+                  details: { i: "—", src: "1 - 1", dst: "pos = 0", move: "Base 0 ajustada" },
+                  message: "Índice de destino em C: pos = 0."
+                },
+                {
+                  line: 9,
+                  stepTitle: "Linhas 7–9: Valida lista não cheia, pos = 0 e chave única #104",
+                  stepExplanation: "Todas as 3 guardas iniciais passam sem erro.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "stored", "empty"],
+                  details: { i: "—", src: "pos = 0", dst: "ped = #104", move: "Validações OK" },
+                  message: "Pronto para abrir espaço no índice 0."
+                },
+                {
+                  line: 10,
+                  stepTitle: "Linha 10: for (i = 2; i >= 0; i--) → Entra (2 >= 0)",
+                  stepExplanation: "Inicia o laço no último elemento ocupado (i = 2) para não sobrescrever dados.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "moving", "empty"],
+                  details: { i: "2", src: "2 >= 0", dst: "Verdadeiro", move: "Iteração 1" },
+                  message: "Laço iniciado com i = 2."
                 },
                 {
                   line: 11,
-                  stepTitle: "Shift 1 (i = 2): dados[3] = dados[2]",
+                  stepTitle: "Linha 11: li->dados[3] = li->dados[2];",
                   stepExplanation: "Copia #103 (Carla Dias) do índice 2 para o índice 3.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, PED_103],
+                  shiftNotes: { 3: "← de [2]" },
                   states: ["stored", "stored", "moving", "moving"],
-                  details: { i: "2", src: "dados[2] (#103)", dst: "dados[3]", move: "Shift à direita" },
-                  message: "i = 2: #103 copiado para dados[3]."
+                  details: { i: "2", src: "dados[2] (#103)", dst: "dados[3]", move: "Shift [2] → [3]" },
+                  message: "Copiado #103 para dados[3]."
+                },
+                {
+                  line: 10,
+                  stepTitle: "Linha 10: i-- → i = 1 (1 >= 0 é Verdadeiro)",
+                  stepExplanation: "Decrementa i para 1 e continua o deslocamento.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, PED_103],
+                  states: ["stored", "moving", "stored", "stored"],
+                  details: { i: "1", src: "1 >= 0", dst: "Verdadeiro", move: "Iteração 2" },
+                  message: "Próxima iteração: i = 1."
                 },
                 {
                   line: 11,
-                  stepTitle: "Shift 2 (i = 1): dados[2] = dados[1]",
+                  stepTitle: "Linha 11: li->dados[2] = li->dados[1];",
                   stepExplanation: "Copia #102 (Bruno Lima) do índice 1 para o índice 2.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_102, PED_103],
+                  shiftNotes: { 2: "← de [1]" },
                   states: ["stored", "moving", "moving", "stored"],
-                  details: { i: "1", src: "dados[1] (#102)", dst: "dados[2]", move: "Shift à direita" },
-                  message: "i = 1: #102 copiado para dados[2]."
+                  details: { i: "1", src: "dados[1] (#102)", dst: "dados[2]", move: "Shift [1] → [2]" },
+                  message: "Copiado #102 para dados[2]."
+                },
+                {
+                  line: 10,
+                  stepTitle: "Linha 10: i-- → i = 0 (0 >= 0 é Verdadeiro)",
+                  stepExplanation: "Última iteração do laço para liberar dados[0].",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_102, PED_103],
+                  states: ["moving", "stored", "stored", "stored"],
+                  details: { i: "0", src: "0 >= 0", dst: "Verdadeiro", move: "Iteração 3" },
+                  message: "Última iteração: i = 0."
                 },
                 {
                   line: 11,
-                  stepTitle: "Shift 3 (i = 0): dados[1] = dados[0]",
-                  stepExplanation: "Copia #101 (Ana Souza) do índice 0 para o índice 1, liberando dados[0].",
+                  stepTitle: "Linha 11: li->dados[1] = li->dados[0];",
+                  stepExplanation: "Copia #101 (Ana Souza) do índice 0 para o índice 1.",
                   qtd: 3,
                   vector: [PED_101, PED_101, PED_102, PED_103],
+                  shiftNotes: { 1: "← de [0]" },
                   states: ["moving", "moving", "stored", "stored"],
-                  details: { i: "0", src: "dados[0] (#101)", dst: "dados[1]", move: "dados[0] liberado" },
-                  message: "i = 0: #101 copiado para dados[1]. Índice 0 livre!"
+                  details: { i: "0", src: "dados[0] (#101)", dst: "dados[1]", move: "Shift [0] → [1]" },
+                  message: "Copiado #101 para dados[1]. Vaga aberta em dados[0]!"
+                },
+                {
+                  line: 10,
+                  stepTitle: "Linha 10: i-- → i = -1 (-1 >= 0 é Falso → Sai do laço)",
+                  stepExplanation: "O laço termina com segurança pois todos os elementos já foram movidos.",
+                  qtd: 3,
+                  vector: [PED_101, PED_101, PED_102, PED_103],
+                  states: ["empty", "stored", "stored", "stored"],
+                  details: { i: "-1", src: "-1 >= 0", dst: "Falso", move: "Fim do loop" },
+                  message: "Laço concluído; índice 0 pronto para receber #104."
                 },
                 {
                   line: 13,
-                  stepTitle: "Grava dados[0] = ped e incrementa li->qtd++",
-                  stepExplanation: "Atribui li->dados[0] = #104 e atualiza qtd para 4.",
+                  stepTitle: "Linha 13: li->dados[0] = ped;",
+                  stepExplanation: "Grava a nova struct #104 (Daniel Alves) na primeira posição.",
+                  qtd: 3,
+                  vector: [PED_104, PED_101, PED_102, PED_103],
+                  states: ["inserted", "stored", "stored", "stored"],
+                  details: { i: "—", src: "ped (#104)", dst: "dados[0]", move: "Gravado!" },
+                  message: "Pedido #104 gravado em dados[0]."
+                },
+                {
+                  line: 14,
+                  stepTitle: "Linha 14: li->qtd++; (3 → 4)",
+                  stepExplanation: "Atualiza o tamanho da lista para 4.",
                   qtd: 4,
                   vector: [PED_104, PED_101, PED_102, PED_103],
                   states: ["inserted", "stored", "stored", "stored"],
-                  details: { i: "—", src: "ped (#104)", dst: "dados[0]", move: "qtd: 3 → 4" },
+                  details: { i: "—", src: "qtd = 3", dst: "qtd = 4", move: "qtd incrementado" },
+                  message: "li->qtd atualizado para 4."
+                },
+                {
+                  line: 15,
+                  stepTitle: "Linha 15: return 1;",
+                  stepExplanation: "Retorna 1 indicando sucesso na inserção.",
+                  qtd: 4,
+                  vector: [PED_104, PED_101, PED_102, PED_103],
+                  states: ["stored", "stored", "stored", "stored"],
+                  details: { i: "—", src: "insere_lista", dst: "Retorno: 1", move: "Concluído!" },
                   message: "Pedido #104 inserido na posição 1 (índice 0)!"
                 }
               ]
@@ -2008,44 +2344,116 @@
             insertBanner: { text: "#104 · Daniel Alves · R$ 220,00 · C · 4 itens", pos: "Usuário digitou Posição 2 → pos = 1" },
             steps: [
               {
-                line: 3,
-                stepTitle: "Converte Posição 2 (usuário) para pos = 1 (C)",
-                stepExplanation: "posicao = 2 está entre 1 e 4. posicao-- ajusta para pos = 1 (dados[0] permanece intacto).",
+                line: 2,
+                stepTitle: "Linha 2: if (posicao < 1 || posicao > 4) → Falso",
+                stepExplanation: "Posição 2 digitada pelo usuário é válida (entre 1 e 4).",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, null],
                 states: ["stored", "stored", "stored", "empty"],
-                details: { i: "—", src: "Posição 2", dst: "pos = 1", move: "dados[0] intacto" },
-                message: "Inserindo na posição 2 (índice 1). Apenas os índices 1 e 2 serão deslocados."
+                details: { i: "—", src: "Posição 2", dst: "Intervalo 1..4", move: "Entrada válida" },
+                message: "Posição 2 aceita."
+              },
+              {
+                line: 3,
+                stepTitle: "Linha 3: posicao--; → pos = 1",
+                stepExplanation: "Converte Posição 2 (base 1) para índice 1 (base 0). dados[0] não será tocado.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "stored", "empty"],
+                details: { i: "—", src: "2 - 1", dst: "pos = 1", move: "dados[0] intacto" },
+                message: "Índice de destino em C: pos = 1."
+              },
+              {
+                line: 9,
+                stepTitle: "Linhas 7–9: Valida lista não cheia, pos = 1 e chave única #104",
+                stepExplanation: "Todas as validações iniciais passam com sucesso.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "stored", "empty"],
+                details: { i: "—", src: "pos = 1", dst: "ped = #104", move: "Validações OK" },
+                message: "Pronto para abrir vaga no índice 1."
+              },
+              {
+                line: 10,
+                stepTitle: "Linha 10: for (i = 2; i >= 1; i--) → Entra (2 >= 1)",
+                stepExplanation: "Começa no último elemento (i = 2) para abrir espaço até pos = 1.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "moving", "empty"],
+                details: { i: "2", src: "2 >= 1", dst: "Verdadeiro", move: "Iteração 1" },
+                message: "Laço iniciado com i = 2."
               },
               {
                 line: 11,
-                stepTitle: "Shift 1 (i = 2): dados[3] = dados[2]",
+                stepTitle: "Linha 11: li->dados[3] = li->dados[2];",
                 stepExplanation: "Copia #103 (Carla Dias) do índice 2 para o índice 3.",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, PED_103],
+                shiftNotes: { 3: "← de [2]" },
                 states: ["stored", "stored", "moving", "moving"],
-                details: { i: "2", src: "dados[2] (#103)", dst: "dados[3]", move: "Shift à direita" },
-                message: "i = 2: #103 movido para dados[3]."
+                details: { i: "2", src: "dados[2] (#103)", dst: "dados[3]", move: "Shift [2] → [3]" },
+                message: "Copiado #103 para dados[3]."
+              },
+              {
+                line: 10,
+                stepTitle: "Linha 10: i-- → i = 1 (1 >= 1 é Verdadeiro)",
+                stepExplanation: "Decrementa i para 1 e executa a segunda cópia.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, PED_103],
+                states: ["stored", "moving", "stored", "stored"],
+                details: { i: "1", src: "1 >= 1", dst: "Verdadeiro", move: "Iteração 2" },
+                message: "Próxima iteração: i = 1."
               },
               {
                 line: 11,
-                stepTitle: "Shift 2 (i = 1): dados[2] = dados[1]",
-                stepExplanation: "Copia #102 (Bruno Lima) para dados[2]. O laço encerra pois i = 0 < pos (1).",
+                stepTitle: "Linha 11: li->dados[2] = li->dados[1];",
+                stepExplanation: "Copia #102 (Bruno Lima) do índice 1 para o índice 2.",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_102, PED_103],
+                shiftNotes: { 2: "← de [1]" },
                 states: ["stored", "moving", "moving", "stored"],
-                details: { i: "1", src: "dados[1] (#102)", dst: "dados[2]", move: "dados[1] liberado" },
-                message: "i = 1: #102 movido para dados[2]. Índice 1 pronto!"
+                details: { i: "1", src: "dados[1] (#102)", dst: "dados[2]", move: "Shift [1] → [2]" },
+                message: "Copiado #102 para dados[2]. Vaga aberta em dados[1]!"
+              },
+              {
+                line: 10,
+                stepTitle: "Linha 10: i-- → i = 0 (0 >= 1 é Falso → Sai do laço)",
+                stepExplanation: "Encerra o laço sem mexer em dados[0].",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_102, PED_103],
+                states: ["stored", "empty", "stored", "stored"],
+                details: { i: "0", src: "0 >= 1", dst: "Falso", move: "Fim do loop" },
+                message: "Laço concluído; índice 1 liberado."
               },
               {
                 line: 13,
-                stepTitle: "Grava dados[1] = ped e incrementa li->qtd++",
-                stepExplanation: "Copia a struct #104 para li->dados[1] e atualiza li->qtd = 4.",
+                stepTitle: "Linha 13: li->dados[1] = ped;",
+                stepExplanation: "Grava a struct #104 (Daniel Alves) em dados[1].",
+                qtd: 3,
+                vector: [PED_101, PED_104, PED_102, PED_103],
+                states: ["stored", "inserted", "stored", "stored"],
+                details: { i: "—", src: "ped (#104)", dst: "dados[1]", move: "Gravado!" },
+                message: "Pedido #104 gravado em dados[1]."
+              },
+              {
+                line: 14,
+                stepTitle: "Linha 14: li->qtd++; (3 → 4)",
+                stepExplanation: "Incrementa li->qtd para 4.",
                 qtd: 4,
                 vector: [PED_101, PED_104, PED_102, PED_103],
                 states: ["stored", "inserted", "stored", "stored"],
-                details: { i: "—", src: "ped (#104)", dst: "dados[1]", move: "qtd: 3 → 4" },
-                message: "Pedido #104 inserido com sucesso na posição 2 (índice 1)!"
+                details: { i: "—", src: "qtd = 3", dst: "qtd = 4", move: "qtd incrementado" },
+                message: "li->qtd atualizado para 4."
+              },
+              {
+                line: 15,
+                stepTitle: "Linha 15: return 1;",
+                stepExplanation: "Retorna 1 indicando sucesso na inserção intermediária.",
+                qtd: 4,
+                vector: [PED_101, PED_104, PED_102, PED_103],
+                states: ["stored", "stored", "stored", "stored"],
+                details: { i: "—", src: "insere_lista", dst: "Retorno: 1", move: "Concluído!" },
+                message: "Pedido #104 inserido na posição 2 (índice 1)!"
               }
             ]
           };
@@ -2056,7 +2464,7 @@
         eyebrow: "SEÇÃO 02 · INSERÇÃO E REMOÇÃO (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Remover do Final — remove_lista(li, qtd - 1)",
-        description: "Valida lista vazia, exige confirmação S/N, decrementa qtd-- em O(1) e torna o antigo elemento em dados[qtd] inativo (fora de 0..qtd-1).",
+        description: "Executa linha por linha o cálculo do índice qtd - 1, a confirmação S/N, o laço sem deslocamentos e o qtd--.",
         complexity: "Complexidade: O(1) — melhor caso",
         fileTag: "main.c + ListaPedido.c",
         functionName: "remove_lista(li, qtd - 1)",
@@ -2070,33 +2478,73 @@
         steps: [
           {
             line: 3,
-            stepTitle: "opcao_remover calcula pos = tamanho_lista(li) - 1 (2)",
-            stepExplanation: "Mostra a ficha do pedido #103 (Carla Dias) e pede confirmação S/N antes de excluir.",
+            stepTitle: "Linha 3: posicao = tamanho_lista(li) - 1; → pos = 2",
+            stepExplanation: "Calcula o índice do último pedido ativo (3 - 1 = 2).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "removed", "empty"],
-            details: { i: "—", src: "tipo == 1", dst: "pos = 2", move: "Confirmação: S" },
-            message: "Pedido #103 confirmado para remoção no índice 2."
+            details: { i: "—", src: "3 - 1", dst: "pos = 2", move: "Alvo: #103" },
+            message: "Último pedido localizado no índice 2 (#103)."
+          },
+          {
+            line: 5,
+            stepTitle: "Linha 5: ler_confirmacao() → Usuário confirma com 'S'",
+            stepExplanation: "Exibe os dados de #103 (Carla Dias) e só chama remove_lista() após resposta 'S'.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "removed", "empty"],
+            details: { i: "—", src: "Entrada: 'S'", dst: "Confirmado", move: "Prossegue" },
+            message: "Exclusão confirmada pelo usuário."
+          },
+          {
+            line: 9,
+            stepTitle: "Linha 9: if (li == NULL || lista_vazia(li)) → Falso",
+            stepExplanation: "Lista possui 3 elementos; pode remover.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "removed", "empty"],
+            details: { i: "—", src: "qtd = 3", dst: "Não vazia", move: "Validação 1 OK" },
+            message: "Lista não está vazia."
+          },
+          {
+            line: 10,
+            stepTitle: "Linha 10: if (pos < 0 || pos >= li->qtd) → Falso",
+            stepExplanation: "pos = 2 está dentro do intervalo válido [0 .. 2].",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "removed", "empty"],
+            details: { i: "—", src: "0 <= 2 < 3", dst: "Índice válido", move: "Validação 2 OK" },
+            message: "Índice pos = 2 validado."
           },
           {
             line: 11,
-            stepTitle: "Laço for não executa (2 < 2 é falso)",
-            stepExplanation: "Não há elementos à direita de dados[2], portanto 0 deslocamentos.",
+            stepTitle: "Linha 11: for (int i = 2; i < 2; i++) → Falso logo de início",
+            stepExplanation: "Como 2 < 2 é falso, o laço não executa nenhum shift.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "removed", "empty"],
             details: { i: "2 (< 2)", src: "Nenhum", dst: "qtd--", move: "Shift = 0" },
-            message: "Nenhum elemento precisa ser movido."
+            message: "Zero deslocamentos necessários."
           },
           {
             line: 14,
-            stepTitle: "Decrementa li->qtd (3 → 2): dados[2] fica fora da faixa válida",
-            stepExplanation: "Com qtd = 2, apenas dados[0] e dados[1] são válidos. O resíduo em dados[2] torna-se lixo inativo.",
+            stepTitle: "Linha 14: li->qtd--; (3 → 2)",
+            stepExplanation: "Decrementa qtd para 2: dados[2] sai da faixa ativa (0..1) e vira resíduo inativo.",
             qtd: 2,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "empty", "empty"],
             details: { i: "—", src: "qtd: 3 → 2", dst: "Válidos: 0..1", move: "dados[2] inativo" },
-            message: "Pedido #103 removido em O(1)! Note que dados[2] agora está fora de 0..qtd-1."
+            message: "li->qtd decrementado para 2."
+          },
+          {
+            line: 15,
+            stepTitle: "Linha 15: return 1;",
+            stepExplanation: "Retorna 1 confirmando a remoção em tempo constante O(1).",
+            qtd: 2,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "empty", "empty"],
+            details: { i: "—", src: "remove_lista", dst: "Retorno: 1", move: "Concluído!" },
+            message: "Pedido #103 removido com sucesso!"
           }
         ]
       },
@@ -2105,7 +2553,7 @@
         eyebrow: "SEÇÃO 02 · INSERÇÃO E REMOÇÃO (LISTAPEDIDO.C)",
         sectionTag: "Seção 02 · ListaPedido.c",
         title: "Remover por Posição Específica — remove_lista(li, pos)",
-        description: "Salva int numero antes do shift e puxa os elementos à direita uma casa para a esquerda com for (int i = pos; i < li->qtd - 1; i++).",
+        description: "Executa linha a linha a salvaguarda do número do pedido, o laço de compactação à esquerda e o qtd--.",
         complexity: "Complexidade: O(n) — shift à esquerda",
         fileTag: "main.c + ListaPedido.c",
         functionName: "remove_lista(li, pos)",
@@ -2125,44 +2573,96 @@
               removeBanner: { text: "#101 · Ana Souza · Posição 1 (índice 0)", confirm: "Confirmação (S/N): S" },
               steps: [
                 {
-                  line: 5,
-                  stepTitle: "Converte Posição 1 → pos = 0 e salva numero = 101",
-                  stepExplanation: "Guarda o número 101 antes que dados[0] seja sobrescrito pelo deslocamento.",
+                  line: 4,
+                  stepTitle: "Linha 4: posicao--; → pos = 0",
+                  stepExplanation: "Converte Posição 1 (usuário) para índice 0 (C).",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["removed", "stored", "stored", "empty"],
-                  details: { i: "—", src: "Posição 1", dst: "pos = 0", move: "Salvo: #101" },
-                  message: "Pedido #101 selecionado para exclusão no índice 0."
+                  details: { i: "—", src: "Posição 1", dst: "pos = 0", move: "Base 0 ajustada" },
+                  message: "Alvo selecionado: dados[0]."
+                },
+                {
+                  line: 5,
+                  stepTitle: "Linha 5: int numero = li->dados[0].numero_pedido; (101)",
+                  stepExplanation: "Salva o código 101 antes do shift sobrescrever dados[0].",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["removed", "stored", "stored", "empty"],
+                  details: { i: "—", src: "dados[0]", dst: "numero = 101", move: "Código salvo" },
+                  message: "Número #101 salvo antes da compactação."
+                },
+                {
+                  line: 11,
+                  stepTitle: "Linha 11: for (i = 0; i < 2; i++) → Entra (0 < 2)",
+                  stepExplanation: "Inicia o laço de compactação a partir da posição removida (i = 0).",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["removed", "moving", "stored", "empty"],
+                  details: { i: "0", src: "0 < 2", dst: "Verdadeiro", move: "Iteração 1" },
+                  message: "Laço iniciado em i = 0."
                 },
                 {
                   line: 12,
-                  stepTitle: "Shift 1 (i = 0): dados[0] = dados[1]",
-                  stepExplanation: "Puxa #102 (Bruno Lima) do índice 1 para o índice 0, sobrescrevendo #101.",
+                  stepTitle: "Linha 12: li->dados[0] = li->dados[1];",
+                  stepExplanation: "Puxa #102 (Bruno Lima) para o índice 0, cobrindo #101.",
                   qtd: 3,
                   vector: [PED_102, PED_102, PED_103, null],
+                  shiftNotes: { 0: "← de [1]" },
                   states: ["moving", "moving", "stored", "empty"],
-                  details: { i: "0", src: "dados[1] (#102)", dst: "dados[0]", move: "Shift à esquerda" },
-                  message: "i = 0: #102 puxado para dados[0]."
+                  details: { i: "0", src: "dados[1] (#102)", dst: "dados[0]", move: "Shift [1] → [0]" },
+                  message: "Puxado #102 para dados[0]."
+                },
+                {
+                  line: 11,
+                  stepTitle: "Linha 11: i++ → i = 1 (1 < 2 é Verdadeiro)",
+                  stepExplanation: "Avança i para 1 para puxar o próximo elemento.",
+                  qtd: 3,
+                  vector: [PED_102, PED_102, PED_103, null],
+                  states: ["stored", "moving", "moving", "empty"],
+                  details: { i: "1", src: "1 < 2", dst: "Verdadeiro", move: "Iteração 2" },
+                  message: "Próxima iteração: i = 1."
                 },
                 {
                   line: 12,
-                  stepTitle: "Shift 2 (i = 1): dados[1] = dados[2]",
-                  stepExplanation: "Puxa #103 (Carla Dias) do índice 2 para o índice 1.",
+                  stepTitle: "Linha 12: li->dados[1] = li->dados[2];",
+                  stepExplanation: "Puxa #103 (Carla Dias) para o índice 1.",
                   qtd: 3,
                   vector: [PED_102, PED_103, PED_103, null],
+                  shiftNotes: { 1: "← de [2]" },
                   states: ["stored", "moving", "moving", "empty"],
-                  details: { i: "1", src: "dados[2] (#103)", dst: "dados[1]", move: "Shift à esquerda" },
-                  message: "i = 1: #103 puxado para dados[1]."
+                  details: { i: "1", src: "dados[2] (#103)", dst: "dados[1]", move: "Shift [2] → [1]" },
+                  message: "Puxado #103 para dados[1]."
+                },
+                {
+                  line: 11,
+                  stepTitle: "Linha 11: i++ → i = 2 (2 < 2 é Falso → Sai do laço)",
+                  stepExplanation: "Todos os elementos posteriores já foram compactados.",
+                  qtd: 3,
+                  vector: [PED_102, PED_103, PED_103, null],
+                  states: ["stored", "stored", "removed", "empty"],
+                  details: { i: "2", src: "2 < 2", dst: "Falso", move: "Fim do loop" },
+                  message: "Compactação concluída."
                 },
                 {
                   line: 14,
-                  stepTitle: "Decrementa li->qtd (3 → 2): dados[2] torna-se lixo inativo",
-                  stepExplanation: "Atualiza qtd = 2. O índice 2 fica fora da faixa válida (0..1) e exibe \"Pedido 101 removido!\".",
+                  stepTitle: "Linha 14: li->qtd--; (3 → 2)",
+                  stepExplanation: "Atualiza qtd = 2: dados[2] torna-se resíduo inativo fora de 0..1.",
                   qtd: 2,
                   vector: [PED_102, PED_103, PED_103, null],
                   states: ["stored", "stored", "empty", "empty"],
                   details: { i: "—", src: "qtd: 3 → 2", dst: "Válidos: 0..1", move: "dados[2] inativo" },
-                  message: "Pedido 101 removido com sucesso! Lista ativa: #102 e #103."
+                  message: "li->qtd atualizado para 2."
+                },
+                {
+                  line: 15,
+                  stepTitle: "Linha 15: return 1;",
+                  stepExplanation: "Retorna 1 e exibe \"Pedido 101 removido!\".",
+                  qtd: 2,
+                  vector: [PED_102, PED_103, PED_103, null],
+                  states: ["stored", "stored", "empty", "empty"],
+                  details: { i: "—", src: "remove_lista", dst: "Retorno: 1", move: "Concluído!" },
+                  message: "Pedido 101 removido com sucesso!"
                 }
               ]
             };
@@ -2172,34 +2672,75 @@
             removeBanner: { text: "#102 · Bruno Lima · Posição 2 (índice 1)", confirm: "Confirmação (S/N): S" },
             steps: [
               {
-                line: 5,
-                stepTitle: "Converte Posição 2 → pos = 1 e salva numero = 102",
-                stepExplanation: "Mostra #102, confirma com 'S' e guarda numero = 102 antes do shift.",
+                line: 4,
+                stepTitle: "Linha 4: posicao--; → pos = 1",
+                stepExplanation: "Converte Posição 2 (usuário) para índice 1 (C). dados[0] fica intacto.",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, null],
                 states: ["stored", "removed", "stored", "empty"],
                 details: { i: "—", src: "Posição 2", dst: "pos = 1", move: "dados[0] intacto" },
-                message: "Pedido #102 selecionado no índice 1. dados[0] não será movido."
+                message: "Alvo selecionado: dados[1]."
+              },
+              {
+                line: 5,
+                stepTitle: "Linha 5: int numero = li->dados[1].numero_pedido; (102)",
+                stepExplanation: "Guarda o número 102 antes que dados[1] receba o próximo pedido.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "removed", "stored", "empty"],
+                details: { i: "—", src: "dados[1]", dst: "numero = 102", move: "Código salvo" },
+                message: "Número #102 salvo."
+              },
+              {
+                line: 11,
+                stepTitle: "Linha 11: for (i = 1; i < 2; i++) → Entra (1 < 2)",
+                stepExplanation: "Inicia o laço em i = 1 para puxar dados[2] para dados[1].",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "removed", "moving", "empty"],
+                details: { i: "1", src: "1 < 2", dst: "Verdadeiro", move: "Iteração 1" },
+                message: "Laço iniciado em i = 1."
               },
               {
                 line: 12,
-                stepTitle: "Shift (i = 1): dados[1] = dados[2]",
-                stepExplanation: "Puxa #103 (Carla Dias) do índice 2 para o índice 1, cobrindo #102.",
+                stepTitle: "Linha 12: li->dados[1] = li->dados[2];",
+                stepExplanation: "Puxa #103 (Carla Dias) para o índice 1, fechando a lacuna.",
                 qtd: 3,
                 vector: [PED_101, PED_103, PED_103, null],
+                shiftNotes: { 1: "← de [2]" },
                 states: ["stored", "moving", "moving", "empty"],
-                details: { i: "1", src: "dados[2] (#103)", dst: "dados[1]", move: "Shift à esquerda" },
-                message: "i = 1: #103 puxado para dados[1]."
+                details: { i: "1", src: "dados[2] (#103)", dst: "dados[1]", move: "Shift [2] → [1]" },
+                message: "Puxado #103 para dados[1]."
+              },
+              {
+                line: 11,
+                stepTitle: "Linha 11: i++ → i = 2 (2 < 2 é Falso → Sai do laço)",
+                stepExplanation: "Encerra o laço de compactação.",
+                qtd: 3,
+                vector: [PED_101, PED_103, PED_103, null],
+                states: ["stored", "stored", "removed", "empty"],
+                details: { i: "2", src: "2 < 2", dst: "Falso", move: "Fim do loop" },
+                message: "Compactação concluída."
               },
               {
                 line: 14,
-                stepTitle: "Decrementa li->qtd (3 → 2): dados[2] torna-se lixo inativo",
-                stepExplanation: "Atualiza li->qtd = 2. O índice 2 fica fora da faixa válida e #102 é confirmado como removido.",
+                stepTitle: "Linha 14: li->qtd--; (3 → 2)",
+                stepExplanation: "Atualiza qtd = 2: dados[2] sai da faixa ativa.",
                 qtd: 2,
                 vector: [PED_101, PED_103, PED_103, null],
                 states: ["stored", "stored", "empty", "empty"],
                 details: { i: "—", src: "qtd: 3 → 2", dst: "Válidos: 0..1", move: "dados[2] inativo" },
-                message: "Pedido 102 removido com sucesso! Lista ativa: #101 e #103."
+                message: "li->qtd atualizado para 2."
+              },
+              {
+                line: 15,
+                stepTitle: "Linha 15: return 1;",
+                stepExplanation: "Retorna 1 e exibe \"Pedido 102 removido!\".",
+                qtd: 2,
+                vector: [PED_101, PED_103, PED_103, null],
+                states: ["stored", "stored", "empty", "empty"],
+                details: { i: "—", src: "remove_lista", dst: "Retorno: 1", move: "Concluído!" },
+                message: "Pedido 102 removido com sucesso!"
               }
             ]
           };
@@ -2210,7 +2751,7 @@
         eyebrow: "SEÇÃO 03 · CONSULTAS E RELATÓRIO (LISTAPEDIDO.C)",
         sectionTag: "Seção 03 · ListaPedido.c",
         title: "Busca Sequencial por Pedido — busca_por_pedido()",
-        description: "Busca sequencial O(n) comparando li->dados[i].numero_pedido de 0 até qtd - 1; retorna o índice i ou -1.",
+        description: "Executa linha a linha o laço for, cada comparação if (numero_pedido == alvo) e o retorno do índice ou -1.",
         complexity: "Complexidade: O(n) · Retorno sentinela: -1",
         fileTag: "ListaPedido.c",
         functionName: "busca_por_pedido(Lista *li, int numero_pedido)",
@@ -2229,43 +2770,93 @@
             return {
               steps: [
                 {
-                  line: 8,
-                  stepTitle: "i = 0: compara #101 == #999 (Falso)",
-                  stepExplanation: "dados[0].numero_pedido é 101. Avança para i = 1.",
+                  line: 3,
+                  stepTitle: "Linha 3: if (li == NULL) → Falso",
+                  stepExplanation: "Verifica segurança do ponteiro antes de iniciar a varredura.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "stored", "empty"],
+                  details: { i: "—", src: "li != NULL", dst: "Prossegue", move: "Alvo: #999" },
+                  message: "Iniciando busca sequencial pelo pedido #999..."
+                },
+                {
+                  line: 6,
+                  stepTitle: "Linha 6: for (i = 0; i < 3; i++) → Entra com i = 0",
+                  stepExplanation: "Inicia no primeiro elemento do vetor.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["moving", "stored", "stored", "empty"],
-                  details: { i: "0", src: "dados[0] (#101)", dst: "Alvo: #999", move: "Diferente" },
+                  details: { i: "0", src: "0 < 3", dst: "Verdadeiro", move: "Lendo [0]" },
+                  message: "Iteração i = 0."
+                },
+                {
+                  line: 8,
+                  stepTitle: "Linha 8: if (101 == 999) → Falso",
+                  stepExplanation: "dados[0].numero_pedido (101) não é igual a 999.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["moving", "stored", "stored", "empty"],
+                  details: { i: "0", src: "#101 == #999", dst: "Falso", move: "Avança i++" },
                   message: "Índice 0 (#101) diferente de #999."
                 },
                 {
-                  line: 8,
-                  stepTitle: "i = 1: compara #102 == #999 (Falso)",
-                  stepExplanation: "dados[1].numero_pedido é 102. Avança para i = 2.",
+                  line: 6,
+                  stepTitle: "Linha 6: i++ → i = 1 (1 < 3 é Verdadeiro)",
+                  stepExplanation: "Passa para o segundo elemento.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["stored", "moving", "stored", "empty"],
-                  details: { i: "1", src: "dados[1] (#102)", dst: "Alvo: #999", move: "Diferente" },
-                  message: "Índice 1 (#102) diferente de #999."
+                  details: { i: "1", src: "1 < 3", dst: "Verdadeiro", move: "Lendo [1]" },
+                  message: "Iteração i = 1."
                 },
                 {
                   line: 8,
-                  stepTitle: "i = 2: compara #103 == #999 (Falso)",
-                  stepExplanation: "dados[2].numero_pedido é 103. Atingiu o limite i < li->qtd (3).",
+                  stepTitle: "Linha 8: if (102 == 999) → Falso",
+                  stepExplanation: "dados[1].numero_pedido (102) não é igual a 999.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "moving", "stored", "empty"],
+                  details: { i: "1", src: "#102 == #999", dst: "Falso", move: "Avança i++" },
+                  message: "Índice 1 (#102) diferente de #999."
+                },
+                {
+                  line: 6,
+                  stepTitle: "Linha 6: i++ → i = 2 (2 < 3 é Verdadeiro)",
+                  stepExplanation: "Passa para o terceiro e último elemento válido.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["stored", "stored", "moving", "empty"],
-                  details: { i: "2", src: "dados[2] (#103)", dst: "Alvo: #999", move: "Fim dos válidos" },
-                  message: "Índice 2 (#103) diferente de #999. O índice 3 (livre) não é lido."
+                  details: { i: "2", src: "2 < 3", dst: "Verdadeiro", move: "Lendo [2]" },
+                  message: "Iteração i = 2."
+                },
+                {
+                  line: 8,
+                  stepTitle: "Linha 8: if (103 == 999) → Falso",
+                  stepExplanation: "dados[2].numero_pedido (103) também é diferente de 999.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "moving", "empty"],
+                  details: { i: "2", src: "#103 == #999", dst: "Falso", move: "Avança i++" },
+                  message: "Índice 2 (#103) diferente de #999."
+                },
+                {
+                  line: 6,
+                  stepTitle: "Linha 6: i++ → i = 3 (3 < 3 é Falso → Sai do laço)",
+                  stepExplanation: "Encerra a busca sem tocar no índice 3 (livre).",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "stored", "empty"],
+                  details: { i: "3", src: "3 < 3", dst: "Falso", move: "Fim dos válidos" },
+                  message: "Fim do vetor ativo alcançado."
                 },
                 {
                   line: 11,
-                  stepTitle: "Retorna -1 (Não encontrado)",
-                  stepExplanation: "-1 nunca é um índice válido em C, permitindo distinguir \"não achou\" de \"achou no índice 0\".",
+                  stepTitle: "Linha 11: return -1; (Não encontrado)",
+                  stepExplanation: "Devolve o valor sentinela -1 indicando que o pedido não existe.",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["removed", "removed", "removed", "empty"],
-                  details: { i: "3 (fim)", src: "Alvo: #999", dst: "Retorno: -1", move: "Não encontrado" },
+                  details: { i: "—", src: "Alvo: #999", dst: "Retorno: -1", move: "Não encontrado" },
                   message: "Pedido 999 nao encontrado! (Retorno -1)."
                 }
               ]
@@ -2275,33 +2866,83 @@
           return {
             steps: [
               {
-                line: 8,
-                stepTitle: "i = 0: compara #101 == #103 (Falso)",
-                stepExplanation: "dados[0].numero_pedido (101) != 103. Avança.",
+                line: 3,
+                stepTitle: "Linha 3: if (li == NULL) → Falso",
+                stepExplanation: "Ponteiro li válido; prepara para procurar o pedido #103.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "stored", "empty"],
+                details: { i: "—", src: "li != NULL", dst: "Prossegue", move: "Alvo: #103" },
+                message: "Iniciando busca pelo pedido #103..."
+              },
+              {
+                line: 6,
+                stepTitle: "Linha 6: for (i = 0; i < 3; i++) → Entra com i = 0",
+                stepExplanation: "Começa a busca no índice 0.",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, null],
                 states: ["moving", "stored", "stored", "empty"],
-                details: { i: "0", src: "dados[0] (#101)", dst: "Alvo: #103", move: "Diferente" },
-                message: "Verificando índice 0: #101 != #103."
+                details: { i: "0", src: "0 < 3", dst: "Verdadeiro", move: "Lendo [0]" },
+                message: "Iteração i = 0."
               },
               {
                 line: 8,
-                stepTitle: "i = 1: compara #102 == #103 (Falso)",
-                stepExplanation: "dados[1].numero_pedido (102) != 103. Avança.",
+                stepTitle: "Linha 8: if (101 == 103) → Falso",
+                stepExplanation: "dados[0].numero_pedido (101) != 103.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["moving", "stored", "stored", "empty"],
+                details: { i: "0", src: "#101 == #103", dst: "Falso", move: "Avança i++" },
+                message: "Índice 0 (#101) diferente de #103."
+              },
+              {
+                line: 6,
+                stepTitle: "Linha 6: i++ → i = 1 (1 < 3 é Verdadeiro)",
+                stepExplanation: "Avança para o índice 1.",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, null],
                 states: ["stored", "moving", "stored", "empty"],
-                details: { i: "1", src: "dados[1] (#102)", dst: "Alvo: #103", move: "Diferente" },
-                message: "Verificando índice 1: #102 != #103."
+                details: { i: "1", src: "1 < 3", dst: "Verdadeiro", move: "Lendo [1]" },
+                message: "Iteração i = 1."
               },
               {
-                line: 9,
-                stepTitle: "i = 2: compara #103 == #103 (Verdadeiro!) → return 2",
-                stepExplanation: "Encontrou no índice 2! Retorna 2 imediatamente e opcao_buscar exibe Posição 3 (i + 1).",
+                line: 8,
+                stepTitle: "Linha 8: if (102 == 103) → Falso",
+                stepExplanation: "dados[1].numero_pedido (102) != 103.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "moving", "stored", "empty"],
+                details: { i: "1", src: "#102 == #103", dst: "Falso", move: "Avança i++" },
+                message: "Índice 1 (#102) diferente de #103."
+              },
+              {
+                line: 6,
+                stepTitle: "Linha 6: i++ → i = 2 (2 < 3 é Verdadeiro)",
+                stepExplanation: "Avança para o índice 2.",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "moving", "empty"],
+                details: { i: "2", src: "2 < 3", dst: "Verdadeiro", move: "Lendo [2]" },
+                message: "Iteração i = 2."
+              },
+              {
+                line: 8,
+                stepTitle: "Linha 8: if (103 == 103) → Verdadeiro!",
+                stepExplanation: "Encontrou o pedido #103 no índice 2!",
                 qtd: 3,
                 vector: [PED_101, PED_102, PED_103, null],
                 states: ["stored", "stored", "inserted", "empty"],
-                details: { i: "2", src: "dados[2] (#103)", dst: "Retorno: 2", move: "Encontrado!" },
+                details: { i: "2", src: "#103 == #103", dst: "Verdadeiro!", move: "Achou em [2]" },
+                message: "Correspondência encontrada em dados[2]!"
+              },
+              {
+                line: 9,
+                stepTitle: "Linha 9: return 2; (Encerra imediatamente)",
+                stepExplanation: "Retorna o índice 2 para o main.c, que exibe Posição 3 (i + 1).",
+                qtd: 3,
+                vector: [PED_101, PED_102, PED_103, null],
+                states: ["stored", "stored", "inserted", "empty"],
+                details: { i: "2", src: "dados[2] (#103)", dst: "Retorno: 2", move: "Posição 3" },
                 message: "Pedido #103 (Carla Dias) encontrado no índice 2 (Posição 3)!"
               }
             ]
@@ -2313,7 +2954,7 @@
         eyebrow: "SEÇÃO 03 · CONSULTAS E RELATÓRIO (LISTAPEDIDO.C)",
         sectionTag: "Seção 03 · ListaPedido.c",
         title: "Listagem Tabulada & Tradução — imprime_lista() e descricao_status()",
-        description: "Exibe tabela formatada com posição i + 1 e todos os 5 atributos da struct Pedido, traduzindo 'P', 'E' e 'C'.",
+        description: "Percorre linha a linha a tradução de status e cada iteração i = 0..qtd-1 exibindo os 5 campos formatados.",
         complexity: "Complexidade: O(n)",
         fileTag: "ListaPedido.c",
         functionName: "imprime_lista() & descricao_status()",
@@ -2325,24 +2966,64 @@
         ],
         steps: [
           {
-            line: 2,
-            stepTitle: "descricao_status(char status) traduz 'P', 'E' e 'C'",
-            stepExplanation: "Switch-case converte o caractere de 1 byte em texto legível para exibição na tabela.",
+            line: 4,
+            stepTitle: "Linhas 3–5: descricao_status() mapeia 'P', 'E' e 'C'",
+            stepExplanation: "Converte o caractere de 1 byte na string descritiva correspondente.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
             details: { i: "—", src: "'E' / 'P' / 'C'", dst: "const char *", move: "Switch O(1)" },
-            message: "Tradutor de status pronto: 'E' → Enviado, 'P' → Pendente, 'C' → Cancelado."
+            message: "Tradutor de status pronto."
           },
           {
-            line: 12,
-            stepTitle: "imprime_lista() itera i = 0..qtd-1 exibindo os 5 atributos",
-            stepExplanation: "Formata cada linha com largura fixa (%-8d, %-30.30s, %12.2f) e ignora posições >= qtd.",
+            line: 11,
+            stepTitle: "Linha 11: if (li == NULL || lista_vazia(li) == 1) → Falso",
+            stepExplanation: "Confirma que existem pedidos para listar.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
-            states: ["inserted", "inserted", "inserted", "empty"],
-            details: { i: "0..2", src: "dados[0..2]", dst: "Pos 1..3", move: "Tamanho: 3 / 4" },
-            message: "Tabela impressa com sucesso: Tamanho atual: 3 / 4."
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "qtd = 3", dst: "Não vazia", move: "Inicia tabela" },
+            message: "Cabeçalho da tabela impresso."
+          },
+          {
+            line: 13,
+            stepTitle: "Linha 13 (i = 0): Imprime [1] #101 Ana Souza · R$ 150,90 · E-Enviado",
+            stepExplanation: "Exibe i + 1 = 1 e todos os 5 atributos do primeiro registro.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["inserted", "stored", "stored", "empty"],
+            details: { i: "0", src: "dados[0]", dst: "Linha [1]", move: "#101 impresso" },
+            message: "Linha 1 exibida no terminal."
+          },
+          {
+            line: 13,
+            stepTitle: "Linha 13 (i = 1): Imprime [2] #102 Bruno Lima · R$ 89,50 · P-Pendente",
+            stepExplanation: "Exibe i + 1 = 2 e os atributos do segundo registro.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "inserted", "stored", "empty"],
+            details: { i: "1", src: "dados[1]", dst: "Linha [2]", move: "#102 impresso" },
+            message: "Linha 2 exibida no terminal."
+          },
+          {
+            line: 13,
+            stepTitle: "Linha 13 (i = 2): Imprime [3] #103 Carla Dias · R$ 300,00 · E-Enviado",
+            stepExplanation: "Exibe i + 1 = 3 e encerra o laço antes do índice 3 (livre).",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "inserted", "empty"],
+            details: { i: "2", src: "dados[2]", dst: "Linha [3]", move: "#103 impresso" },
+            message: "Linha 3 exibida no terminal."
+          },
+          {
+            line: 19,
+            stepTitle: "Linha 19: printf(\"Tamanho atual: 3 / 4\\n\")",
+            stepExplanation: "Mostra o rodapé com a ocupação atual da lista estática.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "—", src: "li->qtd = 3", dst: "MAX = 4", move: "Tamanho: 3 / 4" },
+            message: "Listagem concluída: Tamanho atual: 3 / 4."
           }
         ]
       },
@@ -2351,7 +3032,7 @@
         eyebrow: "SEÇÃO 03 & 04 · FUNCIONALIDADE EXTRA (LISTAPEDIDO.C)",
         sectionTag: "Extra · Relatório Gerencial",
         title: "Relatório de Faturamento — relatorio_faturamento()",
-        description: "Percorre 0..qtd-1 em passada única O(n), soma valor_total apenas se status_envio == 'E', conta E/P/C e atualiza idx_maior.",
+        description: "Executa linha a linha a passada única O(n), filtrando apenas status 'E', contando E/P/C e atualizando idx_maior.",
         complexity: "Complexidade: O(n) · 1 única passada",
         fileTag: "ListaPedido.c",
         functionName: "relatorio_faturamento(Lista *li)",
@@ -2364,44 +3045,84 @@
         ],
         steps: [
           {
-            line: 6,
-            stepTitle: "Inicializa acumuladores e assume idx_maior = 0",
-            stepExplanation: "faturamento = 0.0f, contadores E/P/C zerados e idx_maior = 0.",
+            line: 4,
+            stepTitle: "Linhas 4–6: Inicializa faturamento = 0.0f, contadores e idx_maior = 0",
+            stepExplanation: "Prepara os acumuladores antes de percorrer o vetor.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
             details: { i: "—", src: "R$ 0,00", dst: "0 / 0 / 0", move: "idx_maior = 0" },
-            message: "Acumuladores zerados antes do laço."
+            message: "Variáveis inicializadas."
+          },
+          {
+            line: 8,
+            stepTitle: "Linha 8: for (i = 0; i < 3; i++) → Entra com i = 0",
+            stepExplanation: "Analisa o primeiro pedido (#101 · Ana Souza).",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["moving", "stored", "stored", "empty"],
+            details: { i: "0", src: "R$ 0,00", dst: "0 / 0 / 0", move: "idx_maior = 0" },
+            message: "Lendo dados[0] (#101)..."
           },
           {
             line: 11,
-            stepTitle: "i = 0 (#101 · Ana Souza): Status 'E' → Soma R$ 150,90",
-            stepExplanation: "Status 'E' entra no faturamento (R$ 150,90) e incrementa qtd_enviados = 1.",
+            stepTitle: "Linhas 10–12 (i = 0): Status == 'E' → Soma R$ 150,90 e qtd_enviados++",
+            stepExplanation: "Como o pedido #101 está Enviado, entra no faturamento acumulado.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["inserted", "stored", "stored", "empty"],
             details: { i: "0", src: "R$ 150,90", dst: "1 / 0 / 0", move: "#101 (R$ 150,90)" },
-            message: "Pedido #101 (Enviado) somado ao faturamento."
+            message: "Faturamento atualizado para R$ 150,90."
+          },
+          {
+            line: 8,
+            stepTitle: "Linha 8: i++ → i = 1 (Analisando #102 · Bruno Lima)",
+            stepExplanation: "Avança para o segundo pedido da lista.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "moving", "stored", "empty"],
+            details: { i: "1", src: "R$ 150,90", dst: "1 / 0 / 0", move: "#101 (R$ 150,90)" },
+            message: "Lendo dados[1] (#102)..."
           },
           {
             line: 14,
-            stepTitle: "i = 1 (#102 · Bruno Lima): Status 'P' → Não entra na soma",
-            stepExplanation: "Status 'P' incrementa qtd_pendentes = 1, mantendo faturamento em R$ 150,90.",
+            stepTitle: "Linhas 13–14 (i = 1): Status == 'P' → qtd_pendentes++ (Não soma)",
+            stepExplanation: "Pedido Pendente não entra no faturamento; mantém R$ 150,90.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "moving", "stored", "empty"],
             details: { i: "1", src: "R$ 150,90", dst: "1 / 1 / 0", move: "#101 (R$ 150,90)" },
-            message: "Pedido #102 (Pendente) contabilizado, sem somar no faturamento."
+            message: "Pedido #102 (Pendente) contabilizado."
+          },
+          {
+            line: 8,
+            stepTitle: "Linha 8: i++ → i = 2 (Analisando #103 · Carla Dias)",
+            stepExplanation: "Avança para o terceiro pedido da lista.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "moving", "empty"],
+            details: { i: "2", src: "R$ 150,90", dst: "1 / 1 / 0", move: "#101 (R$ 150,90)" },
+            message: "Lendo dados[2] (#103)..."
+          },
+          {
+            line: 11,
+            stepTitle: "Linhas 10–12 (i = 2): Status == 'E' → Soma R$ 300,00 (Total R$ 450,90)",
+            stepExplanation: "Soma R$ 300,00 ao faturamento e incrementa qtd_enviados = 2.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "inserted", "empty"],
+            details: { i: "2", src: "R$ 450,90", dst: "2 / 1 / 0", move: "#101 (R$ 150,90)" },
+            message: "Faturamento acumulado: R$ 450,90."
           },
           {
             line: 19,
-            stepTitle: "i = 2 (#103 · Carla Dias): Status 'E' + Novo Maior (idx_maior = 2)",
-            stepExplanation: "Soma R$ 300,00 (total R$ 450,90) e atualiza idx_maior = 2 pois R$ 300,00 > R$ 150,90.",
+            stepTitle: "Linhas 18–19 (i = 2): 300.00 > 150.90 → idx_maior = 2",
+            stepExplanation: "Atualiza o índice do pedido de maior valor individual para 2 (#103).",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "inserted", "empty"],
             details: { i: "2", src: "R$ 450,90", dst: "2 / 1 / 0", move: "#103 (R$ 300,00)" },
-            message: "Relatório concluído! Faturamento Enviados = R$ 450,90 | Maior pedido: #103 (Carla Dias)."
+            message: "Relatório concluído! Faturamento = R$ 450,90 | Maior: #103 (Carla Dias)."
           }
         ]
       },
@@ -2409,86 +3130,125 @@
       leituraSegura: {
         eyebrow: "SEÇÃO 03 · LEITURA SEGURA E VALIDAÇÃO (MAIN.C)",
         sectionTag: "Seção 03 · main.c",
-        title: "Leitura Blindada Contra Lixo de Buffer — ler_linha(), ler_real() e ler_dados_pedido()",
-        description: "Demonstra como o projeto elimina falhas clássicas do scanf(), aceita vírgula ou ponto decimal e valida chave única antes de inserir.",
-        complexity: "Zero '\\n' preso no buffer · Defesa em 2 camadas",
+        title: "Blindagem de Entrada & Buffer — ler_linha(), ler_real() e ler_dados_pedido()",
+        description: "Percorre linha a linha como o programa lê entradas com fgets, limpa o buffer stdin, aceita vírgula decimal e bloqueia chaves inválidas.",
+        complexity: "Entrada defensiva · Zero lixo de buffer",
         fileTag: "main.c",
-        functionName: "ler_linha() / ler_real() / ler_dados_pedido()",
-        statusLabel: "Validação de Entrada",
+        functionName: "ler_linha / ler_real / ler_dados_pedido",
+        statusLabel: "Leitura Segura",
         code: CODE.leituraSegura,
-        detailLabels: ["Função Ativa", "Entrada Simulada", "Tratamento", "Resultado"],
+        detailLabels: ["Etapa", "Entrada Usuário", "Tratamento C", "Resultado"],
         concepts: [
-          { title: "Por que substituir scanf() por fgets()?", text: "scanf(\"%d\") deixa o '\\n' no teclado e pula a leitura seguinte. fgets() consome a linha inteira e getchar() descarta excessos." },
-          { title: "Validação de chave única em 2 camadas", text: "ler_dados_pedido() avisa o usuário na hora se o número já existe; insere_lista() valida novamente para blindar o TAD." }
+          { title: "Por que fgets() em vez de scanf()?", text: "scanf() deixa o '\\n' e caracteres inválidos presos no buffer stdin, causando pulos de leitura nas próximas perguntas. ler_linha() consome a linha inteira com segurança." },
+          { title: "Validação em duas camadas", text: "O main.c já impede número <= 0 ou duplicado durante a digitação, e o TAD insere_lista() reforça a mesma regra caso seja reutilizado por outro programa." }
         ],
         steps: [
           {
-            line: 5,
-            stepTitle: "1. ler_linha(): lê com fgets() e remove '\\n' ou excesso",
-            stepExplanation: "Troca destino[len - 1] = '\\0' ou limpa caracteres excedentes com while ((c = getchar()) != '\\n' && c != EOF).",
+            line: 3,
+            stepTitle: "Linha 3: fgets(destino, tamanho, stdin)",
+            stepExplanation: "Lê a linha digitada pelo usuário respeitando o limite máximo do buffer.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
-            details: { i: "ler_linha()", src: "\"104\\n\"", dst: "\"104\\0\"", move: "Buffer limpo" },
-            message: "Buffer do teclado 100% limpo antes da próxima pergunta."
+            details: { i: "1", src: "\"150,90\\n\"", dst: "buffer[]", move: "Leitura segura" },
+            message: "Entrada capturada com fgets()."
           },
           {
-            line: 12,
-            stepTitle: "2. ler_real(): converte vírgula em ponto e valida com strtof()",
-            stepExplanation: "Como o locale padrão 'C' só aceita ponto, \"220,00\" vira \"220.00\" e strtof verifica se não sobrou lixo (*fim == '\\0').",
+            line: 5,
+            stepTitle: "Linha 5: Remove o '\\n' final da string",
+            stepExplanation: "Substitui a quebra de linha '\\n' pelo terminador nulo '\\0'.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
             states: ["stored", "stored", "stored", "empty"],
-            details: { i: "ler_real()", src: "\"220,00\"", dst: "220.00f", move: "strtof() válido" },
-            message: "Valor decimal aceito com vírgula ou ponto; textos como \"12x\" são rejeitados."
+            details: { i: "2", src: "\"150,90\\n\"", dst: "\"150,90\\0\"", move: "String limpa" },
+            message: "Terminador '\\0' ajustado."
+          },
+          {
+            line: 6,
+            stepTitle: "Linha 6: Descarta caracteres excedentes se a linha passou do limite",
+            stepExplanation: "Garante que nenhum caractere sobrando fique preso no buffer stdin.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "3", src: "stdin", dst: "Buffer limpo", move: "Sem resíduos" },
+            message: "Buffer stdin completamente limpo."
+          },
+          {
+            line: 11,
+            stepTitle: "Linhas 10–12: Converte ',' em '.' e executa strtof()",
+            stepExplanation: "Transforma \"150,90\" em \"150.90\" para que strtof() converta corretamente para float.",
+            qtd: 3,
+            vector: [PED_101, PED_102, PED_103, null],
+            states: ["stored", "stored", "stored", "empty"],
+            details: { i: "4", src: "\"150,90\"", dst: "150.90f", move: "Float válido" },
+            message: "Valor monetário convertido: R$ 150,90."
           },
           {
             line: 16,
-            stepTitle: "3. ler_dados_pedido(): bloqueia chave duplicada antes de inserir",
-            stepExplanation: "Chama busca_por_pedido(li, ped.numero_pedido) != -1 para impedir números repetidos logo na digitação.",
+            stepTitle: "Linhas 15–17: Valida numero_pedido > 0 e verifica unicidade",
+            stepExplanation: "Chama busca_por_pedido() antes de prosseguir; se já existir, solicita outro número.",
             qtd: 3,
             vector: [PED_101, PED_102, PED_103, null],
-            states: ["stored", "stored", "stored", "inserted"],
-            details: { i: "ler_dados()", src: "#104 (> 0)", dst: "busca == -1", move: "Pedido pronto!" },
-            message: "Struct Pedido validada e pronta para ser enviada a insere_lista()."
+            states: ["moving", "moving", "moving", "empty"],
+            details: { i: "5", src: "ped.numero_pedido", dst: "busca == -1", move: "Chave validada" },
+            message: "Dados validados antes de chamar insere_lista()."
           }
         ]
       },
 
       casosBorda: {
-        eyebrow: "SEÇÃO 04 · TESTES DE ERRO E LIMITE",
+        eyebrow: "SEÇÃO 04 · TESTES DE ERRO E LIMITES (LISTAPEDIDO.C)",
         sectionTag: "Seção 04 · Testes de Erro",
-        title: "Simulação de Bloqueios Obrigatórios — Testes de Erro do TAD",
-        description: "Selecione cada teste de erro abaixo para visualizar como insere_lista() e remove_lista() protegem a integridade da memória.",
-        complexity: "Retorno defensivo: 0 (Falha controlada)",
+        title: "Testes de Erro — Lista Cheia, Lista Vazia, Duplicado e Posição Inválida",
+        description: "Simula linha a linha os bloqueios defensivos que retornam 0 e protegem a integridade do vetor.",
+        complexity: "Retorno defensivo: 0 · Integridade garantida",
         fileTag: "ListaPedido.c",
-        functionName: "Validações Defensivas (return 0)",
-        statusLabel: "Teste de Limite",
+        functionName: "insere_lista() & remove_lista() — Guardas",
+        statusLabel: "Teste de Erro",
         code: CODE.casosBorda,
         scenarios: [
-          { id: "cheia", label: "Lista Cheia (qtd == 4)" },
-          { id: "vazia", label: "Lista Vazia (qtd == 0)" },
-          { id: "duplicado", label: "Pedido Duplicado (#102)" },
-          { id: "invalida", label: "Posição Inválida (pos > qtd)" }
+          { id: "cheia", label: "Erro 1: Lista Cheia (4/4)" },
+          { id: "vazia", label: "Erro 2: Lista Vazia (0/4)" },
+          { id: "duplicado", label: "Erro 3: Pedido Duplicado (#102)" },
+          { id: "posInvalida", label: "Erro 4: Posição Inválida (pos = 4)" }
         ],
         concepts: [
-          { title: "Proteção contra lacunas no vetor", text: "Na inserção, pos > li->qtd é bloqueado (return 0) pois deixaria casas vazias no meio da lista sequencial." },
-          { title: "Consistência mesmo fora do main.c", text: "Mesmo que outro programa chame insere_lista() ou remove_lista() diretamente, o TAD nunca corrompe o vetor." }
+          { title: "Por que retornar 0 nos erros?", text: "Em C, funções booleanas de operação retornam 1 no sucesso e 0 na falha, permitindo que o main.c exiba mensagens claras sem encerrar o programa." },
+          { title: "Proteção contra lacunas no vetor", text: "Bloquear pos > li->qtd impede que exista um espaço vazio no meio do vetor, mantendo todos os elementos contíguos em 0 .. qtd - 1." }
         ],
         getScenarioData(scen) {
           if (scen === "vazia") {
             return {
-              removeBanner: { text: "Tentativa de remover com li->qtd == 0", confirm: "Bloqueio: lista_vazia(li) == 1" },
               steps: [
                 {
-                  line: 14,
-                  stepTitle: "Bloqueio: Lista Vazia (qtd == 0 → return 0)",
-                  stepExplanation: "lista_vazia(li) retorna 1; remove_lista() aborta imediatamente sem decrementar qtd para -1.",
+                  line: 12,
+                  stepTitle: "Linha 12: Chamada remove_lista(li, 0) com qtd == 0",
+                  stepExplanation: "Tenta excluir um pedido quando a lista está completamente vazia.",
                   qtd: 0,
                   vector: [null, null, null, null],
-                  states: ["removed", "removed", "removed", "removed"],
-                  details: { i: "—", src: "qtd = 0", dst: "Retorno: 0", move: "Underflow bloqueado" },
-                  message: "Impossível excluir: a lista está vazia! (remove_lista retornou 0)."
+                  states: ["empty", "empty", "empty", "empty"],
+                  details: { i: "—", src: "qtd = 0", dst: "pos = 0", move: "Tentando remover" },
+                  message: "Tentando remover da lista vazia..."
+                },
+                {
+                  line: 13,
+                  stepTitle: "Linha 13: if (li == NULL || lista_vazia(li)) → Verdadeiro!",
+                  stepExplanation: "lista_vazia(li) detecta li->qtd == 0 e aciona a guarda defensiva.",
+                  qtd: 0,
+                  vector: [null, null, null, null],
+                  states: ["removed", "empty", "empty", "empty"],
+                  details: { i: "—", src: "lista_vazia() == 1", dst: "Bloqueado", move: "Guarda ativada" },
+                  message: "Bloqueio 4 acionado: lista vazia!"
+                },
+                {
+                  line: 14,
+                  stepTitle: "Linha 14: return 0; (Abortado com segurança)",
+                  stepExplanation: "Retorna 0 sem decrementar qtd (evita underflow qtd = -1).",
+                  qtd: 0,
+                  vector: [null, null, null, null],
+                  states: ["removed", "empty", "empty", "empty"],
+                  details: { i: "—", src: "qtd permanece 0", dst: "Retorno: 0", move: "Erro tratado!" },
+                  message: "Erro: Lista vazia! Nenhuma alteração realizada (retorno 0)."
                 }
               ]
             };
@@ -2496,53 +3256,109 @@
 
           if (scen === "duplicado") {
             return {
-              insertBanner: { text: "Tentativa de inserir #102 (já existente no índice 1)", pos: "Bloqueio: busca_por_pedido != -1" },
               steps: [
                 {
-                  line: 8,
-                  stepTitle: "Bloqueio: Pedido Duplicado (#102 → return 0)",
-                  stepExplanation: "busca_por_pedido(li, 102) encontra o registro no índice 1 (!= -1) e recusa a inserção.",
+                  line: 3,
+                  stepTitle: "Linhas 3–5: Lista não está cheia (3/4) e pos = 3 é válida",
+                  stepExplanation: "Passa pelas duas primeiras verificações, mas o novo pedido tem numero_pedido = 102.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "stored", "stored", "empty"],
+                  details: { i: "—", src: "ped = #102", dst: "pos = 3", move: "Checando chave" },
+                  message: "Verificando unicidade da chave #102..."
+                },
+                {
+                  line: 7,
+                  stepTitle: "Linha 7: if (busca_por_pedido(li, 102) != -1) → Verdadeiro!",
+                  stepExplanation: "busca_por_pedido() encontra #102 no índice 1 (retorna 1 != -1).",
                   qtd: 3,
                   vector: [PED_101, PED_102, PED_103, null],
                   states: ["stored", "removed", "stored", "empty"],
-                  details: { i: "1", src: "ped = #102", dst: "busca == 1", move: "Chave duplicada!" },
-                  message: "Bloqueado! Já existe um pedido #102 no índice 1 (insere_lista retornou 0)."
+                  details: { i: "1", src: "busca == 1", dst: "Duplicado!", move: "Conflito em [1]" },
+                  message: "Bloqueio 3 acionado: #102 já existe em dados[1]!"
+                },
+                {
+                  line: 8,
+                  stepTitle: "Linha 8: return 0; (Inserção bloqueada)",
+                  stepExplanation: "Devolve 0 preservando a integridade da chave primária.",
+                  qtd: 3,
+                  vector: [PED_101, PED_102, PED_103, null],
+                  states: ["stored", "removed", "stored", "empty"],
+                  details: { i: "1", src: "qtd permanece 3", dst: "Retorno: 0", move: "Erro tratado!" },
+                  message: "Erro: Ja existe um pedido com o numero 102! (retorno 0)."
                 }
               ]
             };
           }
 
-          if (scen === "invalida") {
+          if (scen === "posInvalida") {
             return {
-              insertBanner: { text: "Tentativa de inserir na Posição 5 (índice 4) com qtd = 2", pos: "Bloqueio: pos < 0 || pos > li->qtd" },
               steps: [
                 {
-                  line: 6,
-                  stepTitle: "Bloqueio: Posição Inválida (pos = 4 > qtd = 2 → return 0)",
-                  stepExplanation: "Inserir no índice 4 deixaria os índices 2 e 3 vazios (lacuna), quebrando a regra da lista sequencial.",
+                  line: 3,
+                  stepTitle: "Linha 3: Lista possui 2 elementos (qtd = 2), mas tentamos pos = 3",
+                  stepExplanation: "Se inserisse no índice 3 com qtd = 2, o índice 2 ficaria vazio (buraco).",
                   qtd: 2,
                   vector: [PED_101, PED_102, null, null],
-                  states: ["stored", "stored", "empty", "removed"],
-                  details: { i: "—", src: "pos = 4", dst: "qtd = 2", move: "Lacuna proibida!" },
-                  message: "Posição inválida! Com qtd = 2, só é permitido inserir nas posições 1, 2 ou 3 (índices 0..2)."
+                  states: ["stored", "stored", "empty", "empty"],
+                  details: { i: "—", src: "qtd = 2", dst: "pos = 3", move: "Lacuna em [2]" },
+                  message: "Tentando inserir no índice 3 com qtd = 2..."
+                },
+                {
+                  line: 5,
+                  stepTitle: "Linha 5: if (pos < 0 || pos > li->qtd) → Verdadeiro (3 > 2)",
+                  stepExplanation: "Detecta que pos ultrapassa o limite contíguo permitido [0 .. 2].",
+                  qtd: 2,
+                  vector: [PED_101, PED_102, null, null],
+                  states: ["stored", "stored", "removed", "removed"],
+                  details: { i: "—", src: "3 > 2", dst: "Fora da faixa", move: "Guarda ativada" },
+                  message: "Bloqueio 2 acionado: posição fora da sequência contígua!"
+                },
+                {
+                  line: 6,
+                  stepTitle: "Linha 6: return 0; (Vetor mantido sem buracos)",
+                  stepExplanation: "Retorna 0 sem alterar o vetor.",
+                  qtd: 2,
+                  vector: [PED_101, PED_102, null, null],
+                  states: ["stored", "stored", "empty", "empty"],
+                  details: { i: "—", src: "qtd permanece 2", dst: "Retorno: 0", move: "Erro tratado!" },
+                  message: "Erro: Posicao invalida! (retorno 0)."
                 }
               ]
             };
           }
 
-          // Padrão: Lista Cheia
           return {
-            insertBanner: { text: "Tentativa de inserir 5º pedido com li->qtd == MAX (4)", pos: "Bloqueio: lista_cheia(li) == 1" },
             steps: [
               {
-                line: 4,
-                stepTitle: "Bloqueio: Lista Cheia (qtd == 4 → return 0)",
-                stepExplanation: "lista_cheia(li) retorna 1; insere_lista() retorna 0 imediatamente impedindo estouro de vetor.",
+                line: 2,
+                stepTitle: "Linha 2: Chamada insere_lista(li, 4, ped) com qtd == 4",
+                stepExplanation: "Todos os 4 slots (0..3) já estão ocupados (qtd == MAX).",
+                qtd: 4,
+                vector: [PED_101, PED_102, PED_103, PED_104],
+                states: ["stored", "stored", "stored", "stored"],
+                details: { i: "0..3", src: "qtd = 4", dst: "MAX = 4", move: "Vetor lotado" },
+                message: "Tentando inserir um 5º pedido na lista cheia..."
+              },
+              {
+                line: 3,
+                stepTitle: "Linha 3: if (li == NULL || lista_cheia(li)) → Verdadeiro!",
+                stepExplanation: "lista_cheia(li) retorna 1 e impede estouro de memória (buffer overflow).",
                 qtd: 4,
                 vector: [PED_101, PED_102, PED_103, PED_104],
                 states: ["removed", "removed", "removed", "removed"],
-                details: { i: "0..3", src: "qtd = 4", dst: "MAX = 4", move: "Overflow bloqueado" },
-                message: "Impossível inserir: a lista está cheia (4/4)! (insere_lista retornou 0)."
+                details: { i: "0..3", src: "lista_cheia() == 1", dst: "Bloqueado", move: "Guarda ativada" },
+                message: "Bloqueio 1 acionado: capacidade máxima atingida!"
+              },
+              {
+                line: 4,
+                stepTitle: "Linha 4: return 0; (Memória protegida)",
+                stepExplanation: "Retorna 0 sem escrever fora dos limites de dados[4].",
+                qtd: 4,
+                vector: [PED_101, PED_102, PED_103, PED_104],
+                states: ["removed", "removed", "removed", "removed"],
+                details: { i: "0..3", src: "qtd permanece 4", dst: "Retorno: 0", move: "Erro tratado!" },
+                message: "Erro: Lista cheia (MAX = 4)! (retorno 0)."
               }
             ]
           };
@@ -2551,11 +3367,13 @@
     };
 
     /* =====================================================================
-       CONTROLE DE ESTADO E RENDERIZAÇÃO
+       ESTADO DA APLICAÇÃO E CONTROLE DE ANIMAÇÃO LINHA A LINHA
        ===================================================================== */
     const state = {
       currentSection: "estruturaH",
       stepIndex: 0,
+      isPlaying: false,
+      playTimer: null,
       scenarioBySection: {
         inserePosicao: "meio",
         removePosicao: "meio",
@@ -2564,33 +3382,89 @@
       }
     };
 
-    function formatBRL(val) {
-      return Number(val).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    function getCurrentSteps() {
+      const sec = SECTIONS[state.currentSection];
+      const dynamicData = sec.getScenarioData
+        ? sec.getScenarioData(state.scenarioBySection[state.currentSection])
+        : null;
+      return dynamicData ? dynamicData.steps : sec.steps;
     }
 
-    function formatStatus(code) {
-      if (code === "E") return "'E' · Enviado";
-      if (code === "P") return "'P' · Pendente";
-      if (code === "C") return "'C' · Cancelado";
-      return code;
+    function stopAutoPlay() {
+      if (state.playTimer) {
+        clearInterval(state.playTimer);
+        state.playTimer = null;
+      }
+      state.isPlaying = false;
+    }
+
+    function startAutoPlay() {
+      stopAutoPlay();
+      const steps = getCurrentSteps();
+      if (state.stepIndex >= steps.length - 1) {
+        state.stepIndex = 0;
+      }
+      state.isPlaying = true;
+      render();
+      const delay = Number(document.getElementById("speedSelect")?.value || 1100);
+      state.playTimer = setInterval(() => {
+        const currentSteps = getCurrentSteps();
+        if (state.stepIndex < currentSteps.length - 1) {
+          state.stepIndex++;
+          render();
+        } else {
+          stopAutoPlay();
+          updatePlayButton();
+        }
+      }, delay);
+    }
+
+    function updatePlayButton() {
+      const btn = document.getElementById("playBtn");
+      if (!btn) return;
+      btn.textContent = state.isPlaying ? "⏸ Pausar Animação" : "▶ Animar Linha a Linha";
+    }
+
+    function formatBRL(val) {
+      return Number(val).toLocaleString("pt-BR", {
+        style: "currency",
+        currency: "BRL"
+      });
+    }
+
+    function formatStatus(status) {
+      switch (status) {
+        case "P": return "'P' · Pendente";
+        case "E": return "'E' · Enviado";
+        case "C": return "'C' · Cancelado";
+        default: return status;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
     }
 
     function render() {
       const sec = SECTIONS[state.currentSection];
-      const activeScenario = state.scenarioBySection[state.currentSection];
-      const dynamicData = sec.getScenarioData ? sec.getScenarioData(activeScenario) : null;
+      const dynamicData = sec.getScenarioData
+        ? sec.getScenarioData(state.scenarioBySection[state.currentSection])
+        : null;
       const steps = dynamicData ? dynamicData.steps : sec.steps;
 
       if (state.stepIndex >= steps.length) state.stepIndex = steps.length - 1;
       if (state.stepIndex < 0) state.stepIndex = 0;
       const step = steps[state.stepIndex];
 
-      // Atualiza menu ativo
+      // Atualiza botão ativo no menu de navegação
       document.querySelectorAll(".nav-btn").forEach(btn => {
         btn.classList.toggle("active", btn.dataset.section === state.currentSection);
       });
 
-      // Cabeçalho da seção
+      // Cabeçalho da seção e pílulas de metadados
       document.getElementById("sectionEyebrow").textContent = sec.eyebrow;
       document.getElementById("sectionTitle").textContent = sec.title;
       document.getElementById("sectionDescription").textContent = sec.description;
@@ -2598,16 +3472,15 @@
       document.getElementById("complexity").textContent = sec.complexity;
       document.getElementById("fileTag").textContent = sec.fileTag;
       document.getElementById("functionName").textContent = sec.functionName;
-      document.getElementById("statusLabel").textContent = sec.statusLabel;
       document.getElementById("lineCounter").textContent = `Passo ${state.stepIndex + 1} / ${steps.length}`;
+      document.getElementById("statusLabel").textContent = sec.statusLabel;
 
-      // Código C linha a linha
+      // Renderiza linhas do código C com destaque na linha atual
       const codeLinesEl = document.getElementById("codeLines");
-      codeLinesEl.innerHTML = sec.code.map((rawLine, idx) => {
-        const lineNum = idx + 1;
-        const isCurrent = step.line === lineNum;
-        const escaped = rawLine.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        return `<div class="code-line ${isCurrent ? "active" : ""}" data-line="${lineNum}"><span class="line-num">${lineNum}</span><span class="line-content">${escaped || " "}</span></div>`;
+      codeLinesEl.innerHTML = sec.code.map((lineText, idx) => {
+        const lineNumber = idx + 1;
+        const isActive = lineNumber === step.line;
+        return `<div class="code-line${isActive ? " active" : ""}" data-line="${lineNumber}"><span class="line-num">${lineNumber}</span><span class="line-content">${escapeHtml(lineText) || " "}</span></div>`;
       }).join("");
 
       const activeLineEl = codeLinesEl.querySelector(".code-line.active");
@@ -2615,27 +3488,33 @@
         activeLineEl.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
 
-      // Explicação
+      // Explicação do passo atual
       document.getElementById("stepTitle").textContent = step.stepTitle;
       document.getElementById("stepExplanation").textContent = step.stepExplanation;
 
-      // Estatísticas
+      // Estatísticas do vetor
       document.getElementById("qtdValue").textContent = step.qtd;
       document.getElementById("maxValue").textContent = MAX;
-      document.getElementById("freeValue").textContent = MAX - step.qtd;
+      document.getElementById("freeValue").textContent = Math.max(0, MAX - step.qtd);
+      document.getElementById("vectorHint").textContent = step.qtd > 0
+        ? `Índices válidos: 0 até ${step.qtd - 1}`
+        : "Lista vazia (nenhum índice ativo)";
 
-      // Seletor de cenários (quando existir)
+      // Seletor de cenários (quando disponível na aba)
       const scenarioBar = document.getElementById("scenarioBar");
       const scenarioButtons = document.getElementById("scenarioButtons");
-      if (sec.scenarios) {
+      if (sec.scenarios && sec.scenarios.length > 0) {
         scenarioBar.hidden = false;
-        scenarioButtons.innerHTML = sec.scenarios.map(sc => `
-          <button type="button" class="scenario-btn ${sc.id === activeScenario ? "active" : ""}" data-scen="${sc.id}">
-            ${sc.label}
+        const activeScen = state.scenarioBySection[state.currentSection];
+        scenarioButtons.innerHTML = sec.scenarios.map(s => `
+          <button type="button" class="scenario-btn ${s.id === activeScen ? "active" : ""}" data-scen="${s.id}">
+            ${s.label}
           </button>
         `).join("");
+
         scenarioButtons.querySelectorAll(".scenario-btn").forEach(btn => {
           btn.addEventListener("click", () => {
+            stopAutoPlay();
             state.scenarioBySection[state.currentSection] = btn.dataset.scen;
             state.stepIndex = 0;
             render();
@@ -2682,6 +3561,7 @@
       const vectorEl = document.getElementById("vector");
       vectorEl.innerHTML = step.vector.map((item, idx) => {
         const slotState = step.states[idx] || "empty";
+        const shiftNote = step.shiftNotes && step.shiftNotes[idx];
         if (item && slotState !== "empty") {
           return `
             <div class="slot ${slotState}">
@@ -2696,6 +3576,7 @@
                   <span>${item.qtd_itens} ${item.qtd_itens === 1 ? "item" : "itens"}</span>
                 </div>
                 <span class="status-chip">${formatStatus(item.status_envio)}</span>
+                ${shiftNote ? `<span class="shift-badge">${shiftNote}</span>` : ""}
               </div>
             </div>
           `;
@@ -2723,6 +3604,7 @@
       // Controles e progresso
       document.getElementById("backBtn").disabled = state.stepIndex === 0;
       document.getElementById("nextBtn").disabled = state.stepIndex >= steps.length - 1;
+      updatePlayButton();
 
       const pct = steps.length > 1 ? Math.round(((state.stepIndex + 1) / steps.length) * 100) : 100;
       document.getElementById("progressBar").style.width = `${pct}%`;
@@ -2740,17 +3622,31 @@
        ===================================================================== */
     document.querySelectorAll(".nav-btn").forEach(btn => {
       btn.addEventListener("click", () => {
+        stopAutoPlay();
         state.currentSection = btn.dataset.section;
         state.stepIndex = 0;
         render();
       });
     });
 
+    document.getElementById("playBtn").addEventListener("click", () => {
+      if (state.isPlaying) {
+        stopAutoPlay();
+        updatePlayButton();
+      } else {
+        startAutoPlay();
+      }
+    });
+
+    document.getElementById("speedSelect").addEventListener("change", () => {
+      if (state.isPlaying) {
+        startAutoPlay();
+      }
+    });
+
     document.getElementById("nextBtn").addEventListener("click", () => {
-      const sec = SECTIONS[state.currentSection];
-      const steps = sec.getScenarioData
-        ? sec.getScenarioData(state.scenarioBySection[state.currentSection]).steps
-        : sec.steps;
+      stopAutoPlay();
+      const steps = getCurrentSteps();
       if (state.stepIndex < steps.length - 1) {
         state.stepIndex++;
         render();
@@ -2758,6 +3654,7 @@
     });
 
     document.getElementById("backBtn").addEventListener("click", () => {
+      stopAutoPlay();
       if (state.stepIndex > 0) {
         state.stepIndex--;
         render();
@@ -2765,6 +3662,7 @@
     });
 
     document.getElementById("resetBtn").addEventListener("click", () => {
+      stopAutoPlay();
       state.stepIndex = 0;
       render();
     });
